@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<title>Předmětná zájmena – me, him, her 👉</title>
+<link rel="stylesheet" href="../../common/skola.css">
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>👉 Předmětná zájmena – me, him, her</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voice">🔊 Hlas: <select id="voiceSel"><option>načítám…</option></select></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="choose">🧩 Výběr</button>
+  <button data-mode="listen">👂 Poslech</button>
+  <button data-mode="transform">🔄 Přeměna</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script>
+const PRON = [
+  { s: "I", o: "me", cz: "já", czo: "mě / mně" },
+  { s: "you", o: "you", cz: "ty", czo: "tebe / tobě" },
+  { s: "he", o: "him", cz: "on", czo: "jeho / jemu" },
+  { s: "she", o: "her", cz: "ona", czo: "ji / jí" },
+  { s: "it", o: "it", cz: "ono / to", czo: "ho / to" },
+  { s: "we", o: "us", cz: "my", czo: "nás / nám" },
+  { s: "you", o: "you", cz: "vy", czo: "vás / vám" },
+  { s: "they", o: "them", cz: "oni / ony", czo: "je / jim" },
+];
+const OBJ = ["me", "you", "him", "her", "it", "us", "them"];
+const objOf = s => PRON.find(p => p.s === s).o;
+
+/* t = věta s ___, s = podmětové zájmeno v závorce */
+const GAPS = [
+  { t: "Look at ___!", s: "she", cz: "Podívej se na ni!" },
+  { t: "Can you help ___?", s: "I", cz: "Můžeš mi pomoct?" },
+  { t: "I can see ___.", s: "you", cz: "Vidím tě." },
+  { t: "Give the ball to ___.", s: "he", cz: "Dej ten míč jemu." },
+  { t: "This is my cat. I love ___.", s: "it", cz: "To je moje kočka. Mám ji rád." },
+  { t: "Come with ___!", s: "we", cz: "Pojď s námi!" },
+  { t: "Where are my shoes? I can't find ___.", s: "they", cz: "Kde jsou moje boty? Nemůžu je najít." },
+  { t: "Listen to ___!", s: "I", cz: "Poslouchej mě!" },
+  { t: "Call ___, please.", s: "she", cz: "Zavolej jí, prosím." },
+  { t: "I play with ___ every day.", s: "he", cz: "Hraju si s ním každý den." },
+  { t: "Our teacher likes ___.", s: "we", cz: "Naše paní učitelka nás má ráda." },
+  { t: "The birds are in the garden. I can hear ___.", s: "they", cz: "Ptáci jsou na zahradě. Slyším je." },
+  { t: "Is this your book? Can I read ___?", s: "it", cz: "Je to tvoje kniha? Můžu si ji přečíst?" },
+  { t: "Can I sit next to ___?", s: "you", cz: "Můžu si sednout vedle tebe?" },
+  { t: "Tom is my friend. I like ___.", s: "he", cz: "Tom je můj kamarád. Mám ho rád." },
+  { t: "Grandma is here. Say hello to ___!", s: "she", cz: "Babička je tady. Pozdrav ji!" },
+];
+const fullGap = x => x.t.replace("___", objOf(x.s));
+
+/* přeměna: n = podstatné jméno, které nahradíme zájmenem */
+const NOUNS = [
+  { a: "I like Tom.", n: "Tom", o: "him", cz: "Mám rád Toma." },
+  { a: "Look at Anna.", n: "Anna", o: "her", cz: "Podívej se na Annu." },
+  { a: "I can see the dog.", n: "the dog", o: "it", cz: "Vidím toho psa." },
+  { a: "Help my friends!", n: "my friends", o: "them", cz: "Pomoz mým kamarádům!" },
+  { a: "We visit Grandma.", n: "Grandma", o: "her", cz: "Navštěvujeme babičku." },
+  { a: "She calls Dad.", n: "Dad", o: "him", cz: "Volá tátovi." },
+  { a: "I eat the apple.", n: "the apple", o: "it", cz: "Jím to jablko." },
+  { a: "I play with my brother.", n: "my brother", o: "him", cz: "Hraju si s bratrem." },
+  { a: "Mum loves Tom and me.", n: "Tom and me", o: "us", cz: "Maminka má ráda Toma a mě." },
+  { a: "They help the boys.", n: "the boys", o: "them", cz: "Pomáhají těm klukům." },
+  { a: "Open the window, please.", n: "the window", o: "it", cz: "Otevři okno, prosím." },
+  { a: "I write to my sister.", n: "my sister", o: "her", cz: "Píšu své sestře." },
+  { a: "Can you see the cats?", n: "the cats", o: "them", cz: "Vidíš ty kočky?" },
+  { a: "The teacher asks Anna and me.", n: "Anna and me", o: "us", cz: "Paní učitelka se ptá Anny a mě." },
+];
+const nounOut = x => x.a.replace(x.n, x.o);
+const normP = s => norm(s).replace(/[.?!,]/g, " ").replace(/\s+/g, " ").trim();
+
+/* 📖 Learn */
+const sp = t => `<span class="sp" data-say="${t}">${t} <span class="ico">🔊</span></span>`;
+const spCz = (t, cls) => `<span class="sp czs ${cls || ""}" data-cz="${t.replace(/ \/ /g, " nebo ")}">${t} <span class="ico">🔊</span></span>`;
+const h3 = (html, cz) => `<h3 class="hs" data-cz="${cz}">${html} <span class="ico">🔊</span></h3>`;
+const ex = (en, cz) => `<tr><td>${sp(en)}</td><td>${spCz(cz)}</td></tr>`;
+function bindSpeak() {
+  app.querySelectorAll(".sp, .hs, .clk").forEach(s => s.onclick = () => {
+    app.querySelectorAll(".sp.on").forEach(x => x.classList.remove("on"));
+    if (s.classList.contains("sp")) s.classList.add("on");
+    if (s.dataset.cz) speakCz(s.dataset.cz); else speak(s.dataset.say, 0.7);
+  });
+}
+function learn() {
+  app.innerHTML = `<h2>📖 Předmětná zájmena – <i>me, him, her…</i></h2>
+    <p>Klikni na text s 🔊 – anglický i český – a poslechni si ho.</p>
+    ${h3("👤 Kdo to dělá? ➡️ Komu / koho?", "Kdo to dělá? Komu nebo koho?")}
+    <table class="t"><tr><th>podmět (kdo?)</th><th>předmět (koho? komu?)</th><th>česky</th></tr>
+      ${PRON.map(p => `<tr><td>${sp(p.s)}<br>${spCz(p.cz, "sm")}</td><td>${sp(p.o)}</td><td>${spCz(p.czo)}</td></tr>`).join("")}
+    </table>
+    <div class="box">💡 Zájmeno <b>I, he, she, we, they</b> stojí na začátku věty – <b>kdo</b> něco dělá.<br>
+      Za slovesem (<i>like, see, help</i>) a za předložkou (<i>to, with, at, for</i>) použijeme <b>me, him, her, us, them</b>.<br>
+      <b>you</b> a <b>it</b> se nemění.</div>
+
+    ${h3("✏️ Příklady", "Příklady")}
+    <table class="t">
+      ${ex("I like him.", "Mám ho rád.")}
+      ${ex("Look at me!", "Podívej se na mě!")}
+      ${ex("She helps us.", "Pomáhá nám.")}
+      ${ex("Come with them.", "Pojď s nimi.")}
+      ${ex("I can see her.", "Vidím ji.")}
+    </table>
+
+    ${h3("⚠️ Pozor", "Pozor")}
+    <div class="box"><span class="ok-x">I like him. ✔</span> &nbsp; <span class="no-x">I like he. ✘</span><br>
+      <span class="ok-x">Look at me! ✔</span> &nbsp; <span class="no-x">Look at I! ✘</span><br>
+      Tom ➡️ <b>him</b>, Anna ➡️ <b>her</b>, the dog ➡️ <b>it</b>, my friends ➡️ <b>them</b>, Tom and me ➡️ <b>us</b>.</div>`;
+  bindSpeak();
+}
+
+/* společný kvíz s výběrem odpovědi */
+function runMC(title, again, items) {
+  let i = 0, correct = 0;
+  function show() {
+    if (i >= items.length) return finish(correct, items.length, again);
+    const it = items[i];
+    app.innerHTML = `<h2>${title} (${i + 1}/${items.length})</h2>
+      <div class="progress"><div style="width:${i / items.length * 100}%"></div></div>
+      ${it.html}
+      <div class="options">${it.opts.map(o => `<button>${o}</button>`).join("")}</div>
+      <div class="feedback" id="fb"></div><div class="center" id="nx"></div>`;
+    const btns = [...app.querySelectorAll(".options button")];
+    bindSpeak();
+    if (it.auto) speak(it.auto, 0.7);
+    btns.forEach((b, k) => b.onclick = () => {
+      btns.forEach((x, m) => { x.disabled = true; if (it.opts[m] === it.correct) x.classList.add("ok"); });
+      const fb = app.querySelector("#fb");
+      const next = () => { i++; show(); };
+      speak(it.say, 0.7);
+      if (it.opts[k] === it.correct) {
+        correct++; addScore(2);
+        fb.innerHTML = `<span class="good">Výborně! ⭐ <span class="note">${it.note}</span></span>`;
+        setTimeout(next, 2200);
+      } else {
+        b.classList.add("bad");
+        fb.innerHTML = `<span class="badc">Správně je: ${it.correct}<span class="note">${it.note}</span></span>`;
+        const n = app.querySelector("#nx");
+        n.innerHTML = `<button class="btn">Další ➡️</button>`;
+        n.firstChild.onclick = next;
+      }
+    });
+  }
+  show();
+}
+const optsFor = a => shuffle([a, ...shuffle(OBJ.filter(o => o !== a)).slice(0, 3)]);
+
+/* 🧩 Choose */
+function choose() {
+  const items = shuffle(GAPS).slice(0, 10).map(x => {
+    const a = objOf(x.s), full = fullGap(x);
+    return { correct: a, say: full, opts: optsFor(a), note: `${x.s} ➡️ ${a}`,
+      html: `<div class="sent clk" data-say="${full}">${x.t.replace("___", `<span class="gap">?</span>`)} <span class="ico">🔊</span></div>
+        <p class="center">( <b>${x.s}</b> )</p>
+        <p class="cz clk" data-cz="${x.cz}">${x.cz} <span class="ico">🔊</span></p>` };
+  });
+  runMC("🧩 Vyber správné zájmeno", choose, items);
+}
+
+/* 👂 Listen */
+function listen() {
+  const items = shuffle(GAPS).slice(0, 8).map(x => {
+    const a = objOf(x.s), full = fullGap(x);
+    return { correct: a, say: full, auto: full, opts: optsFor(a), note: `${full} – ${x.cz}`,
+      html: `<div class="big clk" data-say="${full}">👂 Poslouchej 🔊</div>
+        <p class="center">Které zájmeno jsi slyšel(a) ve větě?</p>` };
+  });
+  runMC("👂 Poslech", listen, items);
+}
+
+/* 🔄 Transform – psaní */
+function transform() {
+  const queue = shuffle(NOUNS).slice(0, 8);
+  let i = 0, correct = 0;
+  function show() {
+    if (i >= queue.length) return finish(correct, queue.length, transform);
+    const x = queue[i], out = nounOut(x);
+    let tries = 0, hints = 0, over = false;
+    app.innerHTML = `<h2>🔄 Nahraď podtržená slova zájmenem (${i + 1}/${queue.length})</h2>
+      <div class="progress"><div style="width:${i / queue.length * 100}%"></div></div>
+      <div class="sent clk" data-say="${x.a}">${x.a.replace(x.n, `<u>${x.n}</u>`)} <span class="ico">🔊</span></div>
+      <p class="cz clk" data-cz="${x.cz}">${x.cz} <span class="ico">🔊</span></p>
+      <div class="hint" id="hint"></div>
+      <input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="napiš celou větu anglicky">
+      <div class="center">
+        <button class="btn" id="check">✔️ Zkontrolovat</button>
+        <button class="btn light" id="hintBtn">💡 Nápověda</button>
+        <button class="btn light" id="skip">⏭️ Nevím</button>
+      </div>
+      <div class="feedback" id="fb"></div>`;
+    bindSpeak();
+    const inp = app.querySelector("#inp"), fb = app.querySelector("#fb"), hint = app.querySelector("#hint");
+    inp.focus();
+    const next = () => { over = true; inp.disabled = true; setTimeout(() => { i++; show(); }, 2200); };
+    const fail = () => { fb.innerHTML = `<span class="badc">Správně je: <b>${out}</b><span class="note">${x.n} ➡️ ${x.o}</span></span>`; speak(out, 0.7); queue.push(x); next(); };
+    const check = () => {
+      if (over || !inp.value.trim()) return;
+      if (normP(inp.value) === normP(out)) {
+        const pts = Math.max(1, 3 - tries - hints);
+        correct++; addScore(pts); speak(out, 0.7);
+        fb.innerHTML = `<span class="good">Správně! 🎉 +${pts}<span class="note">${out}</span></span>`;
+        next();
+      } else {
+        tries++;
+        if (tries >= 3) fail();
+        else fb.innerHTML = `<span class="badc">Ještě ne, zkus to znovu (pokus ${tries}/3)${normP(inp.value).split(" ").includes(x.o) ? "" : `<span class="note">Tip: ${x.n} ➡️ ?</span>`}</span>`;
+      }
+    };
+    app.querySelector("#check").onclick = check;
+    inp.onkeydown = e => { if (e.key === "Enter") check(); };
+    app.querySelector("#hintBtn").onclick = () => {
+      if (over) return;
+      hints = Math.min(hints + 1, 2);
+      hint.innerHTML = hints === 1 ? `${x.n} ➡️ <b>?</b> (me, him, her, it, us, them)` : `${x.n} ➡️ <b>${x.o}</b>`;
+      inp.focus();
+    };
+    app.querySelector("#skip").onclick = () => { if (!over) fail(); };
+  }
+  show();
+}
+
+skolaStart({ scoreKey: "objPronounsScore", rate: 0.8, demo: "Look at me! I can see you.", modes: { learn, choose, listen, transform } });
+</script>
+</body>
+</html>
