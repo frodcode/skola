@@ -51,5 +51,15 @@ const AJ2 = (() => {
       { cz: "penál", en: "a pencil case", e: "👝" },
       { cz: "židle", en: "a chair", e: "🪑" },
     ],
+    farm: [
+      { cz: "kráva", en: "a cow", e: "🐄" },
+      { cz: "prase", en: "a pig", e: "🐖" },
+      { cz: "kůň", en: "a horse", e: "🐎" },
+      { cz: "ovce", en: "a sheep", e: "🐑" },
+      { cz: "slepice", en: "a hen", alt: ["a chicken"], e: "🐔" },
+      { cz: "kachna", en: "a duck", e: "🦆" },
+      { cz: "koza", en: "a goat", e: "🐐" },
+      { cz: "králík", en: "a rabbit", e: "🐇" },
+    ],
   };
 })();
