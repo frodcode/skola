@@ -78,7 +78,6 @@ const NOUNS = [
   { a: "The teacher asks Anna and me.", n: "Anna and me", o: "us", cz: "Paní učitelka se ptá Anny a mě." },
 ];
 const nounOut = x => x.a.replace(x.n, x.o);
-const normP = s => norm(s).replace(/[.?!,]/g, " ").replace(/\s+/g, " ").trim();
 
 /* 📖 Learn */
 const sp = t => `<span class="sp" data-say="${t}">${t} <span class="ico">🔊</span></span>`;
@@ -178,57 +177,21 @@ function listen() {
   runMC("👂 Poslech", listen, items);
 }
 
-/* 🔄 Transform – psaní */
+/* 🔄 Transform – výběr (celou větu nepíšeme) */
 function transform() {
-  const queue = shuffle(NOUNS).slice(0, 8);
-  let i = 0, correct = 0;
-  function show() {
-    if (i >= queue.length) return finish(correct, queue.length, transform);
-    const x = queue[i], out = nounOut(x);
-    let tries = 0, hints = 0, over = false;
-    app.innerHTML = `<h2>🔄 Nahraď podtržená slova zájmenem (${i + 1}/${queue.length})</h2>
-      <div class="progress"><div style="width:${i / queue.length * 100}%"></div></div>
-      <div class="sent clk" data-say="${x.a}">${x.a.replace(x.n, `<u>${x.n}</u>`)} <span class="ico">🔊</span></div>
-      <p class="cz clk" data-cz="${x.cz}">${x.cz} <span class="ico">🔊</span></p>
-      <div class="hint" id="hint"></div>
-      <input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="napiš celou větu anglicky">
-      <div class="center">
-        <button class="btn" id="check">✔️ Zkontrolovat</button>
-        <button class="btn light" id="hintBtn">💡 Nápověda</button>
-        <button class="btn light" id="skip">⏭️ Nevím</button>
-      </div>
-      <div class="feedback" id="fb"></div>`;
-    bindSpeak();
-    const inp = app.querySelector("#inp"), fb = app.querySelector("#fb"), hint = app.querySelector("#hint");
-    inp.focus();
-    const next = () => { over = true; inp.disabled = true; setTimeout(() => { i++; show(); }, 2200); };
-    const fail = () => { fb.innerHTML = `<span class="badc">Správně je: <b>${out}</b><span class="note">${x.n} ➡️ ${x.o}</span></span>`; speak(out, 0.7); queue.push(x); next(); };
-    const check = () => {
-      if (over || !inp.value.trim()) return;
-      if (normP(inp.value) === normP(out)) {
-        const pts = Math.max(1, 3 - tries - hints);
-        correct++; addScore(pts); speak(out, 0.7);
-        fb.innerHTML = `<span class="good">Správně! 🎉 +${pts}<span class="note">${out}</span></span>`;
-        next();
-      } else {
-        tries++;
-        if (tries >= 3) fail();
-        else fb.innerHTML = `<span class="badc">Ještě ne, zkus to znovu (pokus ${tries}/3)${normP(inp.value).split(" ").includes(x.o) ? "" : `<span class="note">Tip: ${x.n} ➡️ ?</span>`}</span>`;
-      }
-    };
-    app.querySelector("#check").onclick = check;
-    inp.onkeydown = e => { if (e.key === "Enter") check(); };
-    app.querySelector("#hintBtn").onclick = () => {
-      if (over) return;
-      hints = Math.min(hints + 1, 2);
-      hint.innerHTML = hints === 1 ? `${x.n} ➡️ <b>?</b> (me, him, her, it, us, them)` : `${x.n} ➡️ <b>${x.o}</b>`;
-      inp.focus();
-    };
-    app.querySelector("#skip").onclick = () => { if (!over) fail(); };
-  }
-  show();
+  const items = shuffle(NOUNS).slice(0, 8).map(x => {
+    const out = nounOut(x), subj = PRON.find(p => p.o === x.o).s;
+    const wrong = shuffle(OBJ.filter(o => o !== x.o)).slice(0, subj === x.o ? 3 : 2);
+    if (subj !== x.o) wrong.push(subj);
+    const mark = x.a.replace(x.n, `<u>${x.n}</u>`);
+    return { correct: x.o, say: out, opts: shuffle([x.o, ...wrong]), note: `${x.n} ➡️ ${x.o} · ${out}`,
+      html: `<div class="sent clk" data-say="${x.a}">${mark} <span class="ico">🔊</span></div>
+        <p class="cz clk" data-cz="${x.cz}">${x.cz} <span class="ico">🔊</span></p>
+        <p class="center">➡️ ${x.a.replace(x.n, `<span class="gap">?</span>`)}</p>
+        <p class="center">Čím nahradíš podtržená slova?</p>` };
+  });
+  runMC("🔄 Nahraď podtržená slova zájmenem", transform, items);
 }
-
 skolaStart({ scoreKey: "objPronounsScore", rate: 0.8, demo: "Look at me! I can see you.", modes: { learn, choose, listen, transform } });
 </script>
 </body>

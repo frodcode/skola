@@ -130,6 +130,7 @@ Vzory: `4-rocnik/cestina/vyjmenovana-slova.html` (předčítání řad, doplň i
 
 Obsah:
 - Český obsah musí být jazykově správný a přiměřený věku. Ve 2. ročníku dítě teprve čte – preferuj klikání a skládání z písmen před psaním.
+- V angličtině dítě nepíše celé věty. Gramatická cvičení (nahraď podtržená slova zájmenem, utvoř zápor nebo otázku, slovosled …) dělej výběrem z možností (tlačítka, `runMC`-styl) a celou správnou větu pak jen ukaž a přečti. Psaní je jen pro jednotlivá slova (slovíčka).
 - Odčítání pod sebou se počítá doplňováním („6 a kolik je 13? 7, píšu 7, 1 si pamatuju“).
 - U počítání hlásek nepoužívej slova, kde se počet písmen liší od počtu hlásek (`ch`, `ě`…).
 
