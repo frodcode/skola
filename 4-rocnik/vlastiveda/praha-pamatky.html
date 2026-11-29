@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8C%89%3C/text%3E%3C/svg%3E">
+<title>Praha – památky 🌉</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  .lm { background: #fff; border: 2px solid #ddd6ff; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+  .lm h3 { margin: 4px 0 6px; color: #3a2d99; font-size: 1.3rem; }
+  .lm .em { font-size: 1.8rem; vertical-align: -.15em; }
+  .lm .f { display: block; padding: 4px 6px; border-radius: 8px; font-size: 1.1rem; }
+  .lm .f:hover { background: #f3f0ff; }
+  .lm .f .ico, .lm h3 .ico { font-size: .75em; opacity: .55; }
+  .tl { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+  .tl .row { background: #c8f7c5; color: #2d7a2a; border-radius: 12px; padding: 8px 12px; font-size: 1.1rem; cursor: pointer; }
+  .tl .row b { display: inline-block; min-width: 56px; }
+  .sortcols .chip { font-size: 1rem; }
+  .sortcols h3 { font-size: 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>🌉 Praha – památky</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="quiz">❓ Kvíz</button>
+  <button data-mode="where">🧺 Co kde najdeš?</button>
+  <button data-mode="timeline">📅 Časová osa</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+/* jak číst zkratky nahlas */
+const praSay = s => czClean(s.replace(/Karel IV\./g, "Karel Čtvrtý").replace(/Karla IV\./g, "Karla Čtvrtého")
+  .replace(/sv\. /g, "svatého ")).replace(/\s+([.,?!])/g, "$1");
+
+const PLACES = [
+  { e: "🏰", n: "Pražský hrad", f: [
+    "Je to sídlo prezidenta republiky.",
+    "V areálu hradu stojí katedrála sv. Víta.",
+  ] },
+  { e: "⛪", n: "Katedrála sv. Víta", f: [
+    "Stavbu zahájil Karel IV. roku 1344.",
+    "Dokončena byla až roku 1929.",
+    "Jsou v ní uloženy české korunovační klenoty.",
+  ] },
+  { e: "🌉", n: "Karlův most", f: [
+    "Vede přes řeku Vltavu.",
+    "Stavbu zahájil Karel IV. roku 1357.",
+    "Zdobí ho sochy světců.",
+  ] },
+  { e: "🎓", n: "Univerzita Karlova", f: [
+    "Založil ji Karel IV. roku 1348.",
+    "Je to nejstarší univerzita ve střední Evropě.",
+  ] },
+  { e: "🕰️", n: "Staroměstské náměstí", f: [
+    "Stojí tu Staroměstská radnice s orlojem. Orloj je z roku 1410.",
+    "Najdeš tu také Týnský chrám a pomník mistra Jana Husa.",
+    "Podle pověsti orloj sestrojil mistr Hanuš.",
+    "Konšelé ho dali oslepit, aby podobný orloj nepostavil jinde.",
+  ] },
+  { e: "🐴", n: "Václavské náměstí", f: [
+    "Stojí tu socha svatého Václava na koni.",
+    "Nahoře na náměstí je Národní muzeum.",
+  ] },
+  { e: "🎭", n: "Národní divadlo", f: [
+    "Na divadle je nápis „Národ sobě“.",
+    "Poprvé bylo otevřeno roku 1881 operou Libuše od Bedřicha Smetany.",
+    "Ještě téhož roku vyhořelo.",
+    "Znovu bylo otevřeno roku 1883.",
+  ] },
+  { e: "👑", n: "Vyšehrad", f: [
+    "Podle pověsti tu sídlila kněžna Libuše, která věštila slávu Prahy.",
+    "Na vyšehradském hřbitově jsou pohřbeni například Bedřich Smetana a Antonín Dvořák.",
+    "Na hřbitově stojí i hrobka slavných lidí Slavín.",
+  ] },
+  { e: "🗼", n: "Petřínská rozhledna", f: [
+    "Byla postavena roku 1891.",
+    "Podobá se Eiffelově věži v Paříži.",
+  ] },
+  { e: "🚪", n: "Prašná brána", f: [
+    "Je to gotická brána.",
+    "Byla vstupem do Starého Města.",
+  ] },
+];
+const NAMES = PLACES.map(p => p.n);
+
+/* kvíz: [otázka, správně, památka, která se nesmí nabídnout jako špatná možnost?] */
+const Q_PLACE = [
+  ["Kde je sídlo prezidenta republiky?", "Pražský hrad", "Katedrála sv. Víta"],
+  ["Kde jsou uloženy české korunovační klenoty?", "Katedrála sv. Víta", "Pražský hrad"],
+  ["Který most zdobí sochy světců?", "Karlův most"],
+  ["Na které stavbě je nápis „Národ sobě“?", "Národní divadlo"],
+  ["Která stavba se podobá Eiffelově věži v Paříži?", "Petřínská rozhledna"],
+  ["Kde je pražský orloj?", "Staroměstské náměstí"],
+  ["Kde stojí socha svatého Václava na koni?", "Václavské náměstí"],
+  ["Kde podle pověsti sídlila kněžna Libuše?", "Vyšehrad"],
+  ["Kde je pohřben Antonín Dvořák?", "Vyšehrad"],
+  ["Která gotická brána byla vstupem do Starého Města?", "Prašná brána"],
+  ["Která škola je nejstarší univerzitou ve střední Evropě?", "Univerzita Karlova"],
+  ["Která stavba vyhořela ve stejném roce, kdy byla poprvé otevřena?", "Národní divadlo"],
+];
+const Q_YEAR = [
+  ["Kdy zahájil Karel IV. stavbu katedrály sv. Víta?", "1344"],
+  ["Kdy založil Karel IV. univerzitu?", "1348"],
+  ["Kdy zahájil Karel IV. stavbu Karlova mostu?", "1357"],
+  ["Ze kterého roku je pražský orloj?", "1410"],
+  ["Kdy bylo Národní divadlo poprvé otevřeno?", "1881"],
+  ["Kdy bylo Národní divadlo znovu otevřeno po požáru?", "1883"],
+  ["Kdy byla postavena Petřínská rozhledna?", "1891"],
+  ["Kdy byla dokončena katedrála sv. Víta?", "1929"],
+];
+const YEARS = Q_YEAR.map(q => q[1]);
+const Q_WHO = [
+  ["Kdo založil Univerzitu Karlovu?", "Karel IV.", "svatý Václav", "Bedřich Smetana", "mistr Hanuš"],
+  ["Kdo zahájil stavbu Karlova mostu?", "Karel IV.", "mistr Jan Hus", "Antonín Dvořák", "kněžna Libuše"],
+  ["Kdo podle pověsti sestrojil orloj?", "mistr Hanuš", "Karel IV.", "mistr Jan Hus", "Bedřich Smetana"],
+  ["Kdo složil operu Libuše?", "Bedřich Smetana", "Antonín Dvořák", "mistr Hanuš", "Karel IV."],
+  ["Kdo podle pověsti věštil slávu Prahy?", "kněžna Libuše", "svatý Václav", "mistr Hanuš", "Karel IV."],
+  ["Čí pomník stojí na Staroměstském náměstí?", "mistra Jana Husa", "Karla IV.", "Bedřicha Smetany", "kněžny Libuše"],
+  ["Čí socha stojí na Václavském náměstí?", "svatého Václava", "Karla IV.", "mistra Hanuše", "Antonína Dvořáka"],
+  ["Kdo sídlí na Pražském hradě?", "prezident republiky", "kněžna Libuše", "primátor Prahy", "konšelé"],
+  ["Na které řece leží Praha?", "na Vltavě", "na Labi", "na Moravě", "na Odře"],
+];
+
+function learn() {
+  const intro = "Praha je hlavní město České republiky. Leží na řece Vltavě.";
+  app.innerHTML = `<h2 class="clk" data-say="Praha a její památky">📖 Praha a její památky <span class="ico">🔊</span></h2>
+    <div class="box clk" data-say="${intro}">🏙️ ${intro} <span class="ico">🔊</span></div>
+    <p class="center note">Klikni na název nebo na větu a poslechni si ji.</p>
+    ${PLACES.map(p => `<div class="lm">
+      <h3 class="clk" data-say="${praSay(p.n)}"><span class="em">${p.e}</span> ${p.n} <span class="ico">🔊</span></h3>
+      ${p.f.map(t => `<span class="f clk" data-say="${praSay(t)}">${t} <span class="ico">🔊</span></span>`).join("")}
+    </div>`).join("")}
+    <div class="center"><button class="btn" id="go">❓ Zkusit kvíz</button></div>`;
+  czBind();
+  app.querySelector("#go").onclick = () => document.querySelector('nav [data-mode="quiz"]').click();
+}
+
+function quiz() {
+  const others = (pool, a, n, ex) => shuffle(pool.filter(x => x !== a && x !== ex)).slice(0, n);
+  const mk = (q, a, bad) => ({ q, say: praSay(q), a, opts: shuffle([a, ...bad]), after: praSay(a) });
+  const items = shuffle([
+    ...shuffle(Q_PLACE).slice(0, 4).map(([q, a, ex]) => mk(q, a, others(NAMES, a, 3, ex))),
+    ...shuffle(Q_YEAR).slice(0, 3).map(([q, a]) => mk(q, a, others(YEARS, a, 3))),
+    ...shuffle(Q_WHO).slice(0, 3).map(([q, a, ...bad]) => mk(q, a, bad)),
+  ]);
+  cvicChoice({ title: "❓ Kvíz o Praze", items, again: quiz });
+}
+
+/* Co kde najdeš: věc → místo */
+const WHERE_COLS = [
+  { k: "h", t: "🏰 Pražský hrad" }, { k: "s", t: "🕰️ Staroměstské náměstí" },
+  { k: "v", t: "🐴 Václavské náměstí" }, { k: "y", t: "👑 Vyšehrad" },
+];
+const WHERE = [
+  { t: "katedrála sv. Víta", k: "h" }, { t: "sídlo prezidenta", k: "h" }, { t: "korunovační klenoty", k: "h" },
+  { t: "orloj", k: "s" }, { t: "Staroměstská radnice", k: "s" }, { t: "Týnský chrám", k: "s" }, { t: "pomník mistra Jana Husa", k: "s" },
+  { t: "socha svatého Václava na koni", k: "v" }, { t: "Národní muzeum", k: "v" },
+  { t: "sídlo kněžny Libuše (podle pověsti)", k: "y", say: "sídlo kněžny Libuše podle pověsti" }, { t: "hrob Bedřicha Smetany", k: "y" },
+  { t: "hrob Antonína Dvořáka", k: "y" }, { t: "hrobka Slavín", k: "y" },
+];
+function where() {
+  const items = shuffle(WHERE_COLS.flatMap(c => shuffle(WHERE.filter(x => x.k === c.k)).slice(0, c.k === "v" ? 2 : 3)))
+    .map(x => ({ ...x, say: x.say || praSay(x.t) }));
+  cvicSort({ title: "🧺 Co kde najdeš?", cols: WHERE_COLS, items, again: where });
+}
+
+/* Časová osa: klikání od nejstarší události */
+const EVENTS = [
+  { y: 1344, t: "zahájil Karel IV. stavbu katedrály sv. Víta" },
+  { y: 1348, t: "založil Karel IV. univerzitu" },
+  { y: 1357, t: "zahájil Karel IV. stavbu Karlova mostu" },
+  { y: 1410, t: "vznikl orloj na Staroměstské radnici" },
+  { y: 1881, t: "bylo poprvé otevřeno Národní divadlo" },
+  { y: 1883, t: "bylo znovu otevřeno Národní divadlo" },
+  { y: 1891, t: "byla postavena Petřínská rozhledna" },
+  { y: 1929, t: "byla dokončena katedrála sv. Víta" },
+];
+const cap1 = s => s[0].toUpperCase() + s.slice(1);
+function timeline() {
+  const set = shuffle(EVENTS).slice(0, 5), sorted = [...set].sort((a, b) => a.y - b.y);
+  let next = 0, mistakes = 0;
+  const task = "Klikni na události od té nejstarší po nejnovější.";
+  app.innerHTML = `<h2 class="clk" data-say="Časová osa">📅 Časová osa <span class="ico">🔊</span></h2>
+    <p class="center clk" data-say="${task}">${task} <span class="ico">🔊</span></p>
+    <div class="progress"><div id="bar" style="width:0"></div></div>
+    <div class="tl" id="tl"></div>
+    <div class="pool" id="pool">${set.map((x, k) => `<span class="chip" data-k="${k}">${cap1(x.t)}</span>`).join("")}</div>
+    <div class="feedback" id="fb"></div>
+    <div class="center"><button class="btn" id="again">🔄 Nová sada</button></div>`;
+  czBind();
+  const fb = app.querySelector("#fb"), tl = app.querySelector("#tl");
+  app.querySelector("#again").onclick = timeline;
+  app.querySelectorAll("#pool .chip").forEach(c => c.onclick = () => {
+    const x = set[c.dataset.k];
+    if (x !== sorted[next]) {
+      mistakes++;
+      c.classList.add("wrong"); setTimeout(() => c.classList.remove("wrong"), 400);
+      fb.innerHTML = `<span class="badc">Ještě ne – tahle událost byla později. 🙂</span>`;
+      speakCz("Ještě ne. Tahle událost byla později.");
+      return;
+    }
+    c.remove(); next++; addScore(1);
+    const line = `Roku ${x.y} ${x.t}.`;
+    const row = document.createElement("div");
+    row.className = "row"; row.innerHTML = `<b>${x.y}</b> ${cap1(x.t)} <span class="ico">🔊</span>`;
+    row.onclick = () => speakCz(praSay(line));
+    tl.appendChild(row);
+    app.querySelector("#bar").style.width = next / set.length * 100 + "%";
+    fb.innerHTML = `<span class="good">Správně! 👍</span>`;
+    speakCz(praSay(line));
+    if (next === set.length) cvicAfterSpeech(() => finish(Math.max(0, set.length - mistakes), set.length, timeline), 1500);
+  });
+}
+
+skolaStart({ scoreKey: "vlPrahaScore", english: false, demo: "Karlův most vede přes řeku Vltavu.", modes: { learn, quiz, where, timeline } });
+</script>
+</body>
+</html>
