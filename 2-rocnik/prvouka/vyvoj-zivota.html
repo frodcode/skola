@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A6%95%3C/text%3E%3C/svg%3E">
+<title>Vývoj života na Zemi 🦕</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  .era { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 2px solid #ddd6ff; border-radius: 16px; padding: 10px 14px; }
+  .era .em { font-size: 3rem; line-height: 1; min-width: 64px; text-align: center; }
+  .era h3 { margin: 4px 0 6px; color: #3a2d99; font-size: 1.5rem; }
+  .era .f { display: block; padding: 4px 6px; border-radius: 8px; font-size: 1.2rem; }
+  .era .f:hover { background: #f3f0ff; }
+  .era .ico { font-size: .75em; opacity: .55; }
+  .arrow { text-align: center; font-size: 1.6rem; color: #5b4bb7; line-height: 1.2; }
+  .track { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+  .track .row { background: #c8f7c5; color: #2d7a2a; border-radius: 12px; padding: 8px 12px; font-size: 1.4rem; font-weight: bold; cursor: pointer; }
+  #pool .chip { font-size: 1.4rem; font-weight: bold; }
+  .options.three button { font-size: 1.4rem; font-weight: bold; }
+  .task { font-size: 1.6rem; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>🦕 Vývoj života na Zemi</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="order">🔢 Seřaď</button>
+  <button data-mode="who">🐾 Kdo kdy žil?</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+const ERAS = [
+  { e: "🦠", n: "prahory", f: [
+    "V moři vznikl první jednoduchý život.",
+    "Byly to drobné bakterie a sinice.",
+  ] },
+  { e: "🌊", n: "starohory", f: [
+    "V moři žili první jednoduchí živočichové s měkkým tělem.",
+    "Byli podobní medúzám.",
+    "V moři rostly řasy.",
+  ] },
+  { e: "🐟", n: "prvohory", f: [
+    "V moři žili trilobiti a první ryby.",
+    "Rostliny a živočichové vylezli z moře na souš.",
+    "Rostly lesy z přesliček, plavuní a kapradin.",
+    "Z těchto lesů vzniklo černé uhlí.",
+    "Žili první obojživelníci a první plazi.",
+  ] },
+  { e: "🦕", n: "druhohory", f: [
+    "Byla to doba dinosaurů.",
+    "Žili první ptáci a první drobní savci.",
+    "Na konci druhohor dinosauři vyhynuli.",
+  ] },
+  { e: "🐘", n: "třetihory", f: [
+    "Dinosauři už nežili.",
+    "Rozšířili se savci a ptáci.",
+  ] },
+  { e: "🦣", n: "čtvrtohory", f: [
+    "Přišly doby ledové.",
+    "Žili mamuti a srstnatí nosorožci.",
+    "Objevil se člověk.",
+    "Čtvrtohory trvají dodnes.",
+  ] },
+];
+const cap1 = s => s[0].toUpperCase() + s.slice(1);
+
+function learn() {
+  const intro = "Život na Zemi se vyvíjel velmi dlouho. Tyto doby jdou za sebou od nejstarší až po dnešek.";
+  app.innerHTML = `<h2 class="clk" data-say="Vývoj života na Zemi">📖 Vývoj života na Zemi <span class="ico">🔊</span></h2>
+    <div class="box clk" data-say="${intro}">⏳ ${intro} <span class="ico">🔊</span></div>
+    <p class="center note">Klikni na název nebo na větu a poslechni si ji.</p>
+    ${ERAS.map((x, k) => `${k ? `<div class="arrow">⬇️</div>` : ""}<div class="era">
+      <div class="em">${x.e}</div>
+      <div><h3 class="clk" data-say="${cap1(x.n)}">${k + 1}. ${cap1(x.n)} <span class="ico">🔊</span></h3>
+      ${x.f.map(t => `<span class="f clk" data-say="${t}">${t} <span class="ico">🔊</span></span>`).join("")}</div>
+    </div>`).join("")}`;
+  czBind();
+}
+
+/* 🔢 Seřaď doby: klikání od nejstarší */
+function order() {
+  let next = 0, mistakes = 0;
+  const task = "Klikni na doby popořadě. Začni tou nejstarší.";
+  app.innerHTML = `<h2 class="clk" data-say="Seřaď doby">🔢 Seřaď doby <span class="ico">🔊</span></h2>
+    <p class="center clk" data-say="${task}">${task} <span class="ico">🔊</span></p>
+    <div class="progress"><div id="bar" style="width:0"></div></div>
+    <div class="track" id="track"></div>
+    <div class="pool" id="pool">${shuffle(ERAS.map((x, k) => ({ x, k }))).map(({ x, k }) => `<span class="chip" data-k="${k}">${x.e} ${cap1(x.n)}</span>`).join("")}</div>
+    <div class="feedback" id="fb"></div>
+    <div class="center"><button class="btn" id="again">🔄 Znovu</button></div>`;
+  czBind();
+  const fb = app.querySelector("#fb"), track = app.querySelector("#track");
+  app.querySelector("#again").onclick = order;
+  app.querySelectorAll("#pool .chip").forEach(c => c.onclick = () => {
+    const k = +c.dataset.k, x = ERAS[k];
+    if (k !== next) {
+      mistakes++;
+      c.classList.add("wrong"); setTimeout(() => c.classList.remove("wrong"), 400);
+      fb.innerHTML = `<span class="badc">Ještě ne. ${cap1(x.n)} přišly později. 🙂</span>`;
+      speakCz(`Ještě ne. ${cap1(x.n)} přišly později.`);
+      return;
+    }
+    c.remove(); next++; addScore(1);
+    const row = document.createElement("div");
+    row.className = "row"; row.innerHTML = `${next}. ${x.e} ${cap1(x.n)} <span class="ico">🔊</span>`;
+    row.onclick = () => speakCz(cap1(x.n));
+    track.appendChild(row);
+    app.querySelector("#bar").style.width = next / ERAS.length * 100 + "%";
+    fb.innerHTML = `<span class="good">Správně! 👍</span>`;
+    speakCz(cap1(x.n));
+    if (next === ERAS.length) cvicAfterSpeech(() => finish(Math.max(0, ERAS.length - mistakes), ERAS.length, order), 1500);
+  });
+}
+
+/* 🐾 Kdo kdy žil: [obrázek, otázka, index doby] */
+const WHO = [
+  ["🦠", "Kdy vznikly první bakterie a sinice?", 0],
+  ["🌊", "Kdy žili první živočichové s měkkým tělem, podobní medúzám?", 1],
+  ["🦐", "Kdy žili trilobiti?", 2],
+  ["🐟", "Kdy žily první ryby?", 2],
+  ["🌿", "Kdy rostly lesy z přesliček, plavuní a kapradin?", 2],
+  ["🐸", "Kdy žili první obojživelníci?", 2],
+  ["🦎", "Kdy žili první plazi?", 2],
+  ["🦖", "Kdy žili dinosauři?", 3],
+  ["🐦", "Kdy žili první ptáci?", 3],
+  ["🐭", "Kdy žili první drobní savci?", 3],
+  ["🐘", "Kdy se po dinosaurech rozšířili savci a ptáci?", 4],
+  ["🦣", "Kdy žili mamuti?", 5],
+  ["🦏", "Kdy žili srstnatí nosorožci?", 5],
+  ["🧊", "Kdy byly doby ledové?", 5],
+  ["🧍", "Kdy se objevil člověk?", 5],
+];
+function who() {
+  const items = shuffle(WHO).slice(0, 10).map(([e, q, k]) => {
+    const bad = shuffle(ERAS.map((_, j) => j).filter(j => j !== k)).slice(0, 2);
+    const opts = [k, ...bad].sort((a, b) => a - b).map(j => cap1(ERAS[j].n));
+    return { q: `<span class="pic">${e}</span><br>${q}`, say: q, opts, a: cap1(ERAS[k].n), after: cap1(ERAS[k].n) };
+  });
+  cvicChoice({ title: "🐾 Kdo kdy žil?", items, again: who, cls: "three" });
+}
+
+skolaStart({ scoreKey: "prvVyvojZivotaScore", english: false, demo: "Ve druhohorách žili dinosauři.", modes: { learn, order, who } });
+</script>
+</body>
+</html>

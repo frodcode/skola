@@ -8,7 +8,7 @@ Statické HTML stránky pro žáka ZŠ (začátečník, mluví česky). Každá 
 index.html                    rozcestník ročníků
 common/skola.css, skola.js    sdílený styl + logika (hlas, body, režimy, engine slovíček)
 common/cvic.js                sdílení pomocníci pro češtinu a matematiku (načítá se po skola.js)
-<N>-rocnik/index.html         rozcestník předmětů (anglictina, cestina, matematika)
+<N>-rocnik/index.html         rozcestník předmětů (anglictina, cestina, matematika, prvouka, vlastiveda)
 <N>-rocnik/<predmet>/index.html   rozcestník témat (dlaždice)
 <N>-rocnik/<predmet>/<tema>.html  stránky témat
 ```
@@ -36,7 +36,7 @@ common/cvic.js                sdílení pomocníci pro češtinu a matematiku (n
 
 ### 2. ročník
 
-Slovíčka jsou sdílená v `2-rocnik/anglictina/slovicka.js` (globální `AJ2`: `numbers`, `numbersBonus`, `colours`, `autumn`, `school`) a používají je stránky témat i `opakovani.html`. Stránky 2. ročníku nemají režim Psaní (dítě teprve začíná číst); režimy: Učím se, Poslech, Přiřazování, Kvíz.
+Slovíčka jsou sdílená v `2-rocnik/anglictina/slovicka.js` (globální `AJ2`: `numbers`, `numbersBonus`, `colours`, `autumn`, `school`, `farm`) a používají je stránky témat i `opakovani.html`. Stránky 2. ročníku nemají režim Psaní (dítě teprve začíná číst); režimy: Učím se, Poslech, Přiřazování, Kvíz.
 
 ## Gramatická / vlastní stránka
 
@@ -84,7 +84,7 @@ Globální funkce `pick`, `shuffle`, `addScore`, `finish`, `norm` ani funkce z `
 
 ## Čeština a matematika
 
-Stránky jsou v `<N>-rocnik/cestina/` a `<N>-rocnik/matematika/`, každý s vlastním rozcestníkem. Jsou jen v češtině – šablona:
+Stránky jsou v `<N>-rocnik/cestina/` a `<N>-rocnik/matematika/` (stejně i `2-rocnik/prvouka/` a `4-rocnik/vlastiveda/`), každý s vlastním rozcestníkem. Jsou jen v češtině – šablona:
 
 ```html
 <header>
@@ -107,7 +107,7 @@ Bez výběru hlasu (`<select>`); `english:false` skryje anglický hlas i varová
 - **Výběr českého hlasu** + ▶️ Ukázka (`SKOLA.demo` jako text, jinak ukázkový příklad). Volba v `localStorage.schoolVoiceCz`. Řazení `csRank`: Natural/Online/Neural > Google > ostatní (Windows SAPI „Jakub“). Bez přirozeného hlasu se ukáže tip „otevři v Microsoft Edge“ (Antonín, Vlasta). `czRate` se nastaví podle hlasu (neurální 1.0, jinak 0.9), pokud ho stránka nezadá sama.
 - **☑️ 🔊 Automaticky předčítat** (`SKOLA.autoRead`, sdíleně v `localStorage.schoolAutoReadCz`, výchozí zapnuto). Vypnuto: `speakCz`/`speakSeqCz` zazní jen během kliknutí na prvek `.clk`, `[data-say]`, `.sp`, `.chip`, `.w`, `#listen` nebo na tlačítko s 🔊/🐢 v textu – a jen jednou za kliknutí (klik na slovo-odpověď přečte slovo, ale ne následnou zpětnou vazbu). Nové zadání, zpětná vazba, časovače a výsledky mlčí. Tlačítka, která mají předčítat, proto označ 🔊/🐢 nebo jednou z těchto tříd; odpovědní tlačítka 🔊 mít nesmí. Diktát (`cvicAsk` s `listen:true`) při vypnutí zvýrazní 🔊 Poslechnout. Anglické stránky přepínač ignorují.
 
-Prefix `scoreKey`: `cj…` pro češtinu, `m…` pro matematiku.
+Prefix `scoreKey`: `cj…` pro češtinu, `m…` pro matematiku, `prv…` pro prvouku, `vl…` pro vlastivědu.
 
 ### API z `cvic.js`
 
