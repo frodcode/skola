@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<title>Ve městě – In the town 🏙️</title>
+<link rel="stylesheet" href="../../common/skola.css">
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>🏙️ In the town – Ve městě</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voice">🔊 Hlas: <select id="voiceSel"><option>načítám…</option></select></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="listen">👂 Poslech</button>
+  <button data-mode="match">🔗 Přiřazování</button>
+  <button data-mode="quiz">❓ Kvíz</button>
+  <button data-mode="write">✏️ Psaní</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script>
+const townVillage = [
+  { cz: "město", en: "town", e: "🏘️" },
+  { cz: "velkoměsto", en: "city", e: "🌆" },
+  { cz: "vesnice", en: "village", e: "🛖" },
+  { cz: "ulice", en: "street", e: "🛣️" },
+  { cz: "náměstí", en: "square", e: "⛲" },
+  { cz: "most", en: "bridge", e: "🌉" },
+];
+const buildings = [
+  { cz: "obchod", en: "shop", e: "🏪" },
+  { cz: "supermarket", en: "supermarket", e: "🛒" },
+  { cz: "pošta", en: "post office", alt: ["postoffice"], e: "🏤" },
+  { cz: "policejní stanice", en: "police station", e: "🚓" },
+  { cz: "banka", en: "bank", e: "🏦" },
+  { cz: "knihovna", en: "library", e: "📚" },
+  { cz: "kostel", en: "church", e: "⛪" },
+  { cz: "muzeum", en: "museum", e: "🏛️" },
+  { cz: "kino", en: "cinema", e: "🎬" },
+  { cz: "restaurace", en: "restaurant", e: "🍽️" },
+  { cz: "kavárna", en: "café", alt: ["cafe"], e: "☕" },
+  { cz: "nádraží", en: "train station", alt: ["railway station", "station"], e: "🚉" },
+  { cz: "autobusová zastávka", en: "bus stop", alt: ["busstop"], e: "🚏" },
+  { cz: "bazén", en: "swimming pool", alt: ["pool"], e: "🏊" },
+];
+const directions = [
+  { cz: "zahni doleva", en: "turn left", e: "⬅️" },
+  { cz: "zahni doprava", en: "turn right", e: "➡️" },
+  { cz: "jdi rovně", en: "go straight on", alt: ["go straight"], e: "⬆️" },
+  { cz: "vedle", en: "next to", e: "👫" },
+  { cz: "naproti", en: "opposite", e: "↔️" },
+  { cz: "mezi", en: "between", e: "🔛" },
+];
+skolaVocab({
+  scoreKey: "townScore",
+  demo: "The bank is next to the post office.",
+  words: [...townVillage, ...buildings, ...directions],
+  groups: [
+    { title: "🏘️ Město a vesnice", words: townVillage },
+    { title: "🏢 Budovy ve městě", words: buildings },
+    { title: "🧭 Kudy kam", words: directions },
+  ],
+  learnExtra: `<div class="box">💡 <b>Where is the bank?</b> – Kde je banka?<br>
+    <b>The bank is next to the shop.</b> – Banka je vedle obchodu.<br>
+    <b>Go straight on and turn left.</b> – Jdi rovně a zahni doleva.</div>`,
+});
+</script>
+</body>
+</html>
