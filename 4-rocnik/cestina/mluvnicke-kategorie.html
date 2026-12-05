@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%94%8E%3C/text%3E%3C/svg%3E">
+<title>Mluvnické kategorie 🔎</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  table.t { margin: 0 auto 14px; border-collapse: collapse; }
+  table.t td, table.t th { padding: 5px 10px; border-bottom: 1px solid #ddd; text-align: left; }
+  .task b { color: #5b4bb7; }
+  .sortcols .col h3 { font-size: 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>🔎 Mluvnické kategorie</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="rodMode">🧺 Rod</button>
+  <button data-mode="padMode">❓ Pád</button>
+  <button data-mode="slovesoMode">🏃 Sloveso</button>
+  <button data-mode="pridMode">🪄 Přídavné jméno</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+const RODY = { mz: "mužský živý", mn: "mužský neživý", z: "ženský", s: "střední" };
+const NOUNS = [
+  ["pes", "mz"], ["učitel", "mz"], ["kluk", "mz"], ["kůň", "mz"], ["soudce", "mz"], ["dědeček", "mz"],
+  ["hrad", "mn"], ["stůl", "mn"], ["strom", "mn"], ["stroj", "mn"], ["sešit", "mn"], ["míč", "mn"],
+  ["žena", "z"], ["kniha", "z"], ["růže", "z"], ["píseň", "z"], ["kost", "z"], ["myš", "z"],
+  ["město", "s"], ["moře", "s"], ["kuře", "s"], ["stavení", "s"], ["okno", "s"], ["jablko", "s"],
+].map(([w, r]) => ({ w, r }));
+const rodWhy = x => ({
+  mz: `ten ${x.w} – mužský rod, je to živá bytost`,
+  mn: `ten ${x.w} – mužský rod, je to věc, ne živá bytost`,
+  z: `ta ${x.w} – ženský rod`,
+  s: `to ${x.w} – střední rod`,
+})[x.r];
+
+const PADY = [
+  { n: 1, q: "kdo? co?" }, { n: 2, q: "(bez) koho? čeho?" }, { n: 3, q: "(ke) komu? čemu?" },
+  { n: 4, q: "(vidím) koho? co?" }, { n: 5, q: "oslovujeme, voláme" }, { n: 6, q: "(o) kom? (o) čem?" },
+  { n: 7, q: "(s) kým? čím?" },
+];
+const PAD_VETY = [
+  ["Na stole leží <b>kniha</b>.", 1, "kdo, co leží? kniha"],
+  ["<b>Sníh</b> padá celou noc.", 1, "kdo, co padá? sníh"],
+  ["Bez <b>vody</b> nemůžeme žít.", 2, "bez koho, čeho? bez vody"],
+  ["Dostal jsem dárek od <b>dědečka</b>.", 2, "od koho, čeho? od dědečka"],
+  ["Šli jsme do <b>obchodu</b>.", 2, "do čeho? do obchodu"],
+  ["Jdu k <b>babičce</b>.", 3, "ke komu, čemu? k babičce"],
+  ["Pomáhám <b>mamince</b>.", 3, "komu, čemu pomáhám? mamince"],
+  ["Naproti <b>škole</b> je park.", 3, "naproti komu, čemu? naproti škole"],
+  ["Vidím <b>psa</b>.", 4, "vidím koho, co? psa"],
+  ["Mám rád <b>zimu</b>.", 4, "mám rád koho, co? zimu"],
+  ["Dívám se na <b>film</b>.", 4, "na koho, co se dívám? na film"],
+  ["<b>Maminko</b>, pomoz mi!", 5, "maminku oslovujeme"],
+  ["<b>Petře</b>, pojď sem!", 5, "Petra voláme"],
+  ["Mluvíme o <b>škole</b>.", 6, "o kom, o čem? o škole"],
+  ["Kniha leží na <b>stole</b>.", 6, "na kom, na čem? na stole"],
+  ["Byli jsme v <b>muzeu</b>.", 6, "v kom, v čem? v muzeu"],
+  ["Píšu <b>tužkou</b>.", 7, "čím píšu? tužkou"],
+  ["Jedu s <b>tátou</b> na výlet.", 7, "s kým, čím? s tátou"],
+  ["Pod <b>mostem</b> teče řeka.", 7, "pod kým, čím? pod mostem"],
+].map(([v, n, why]) => ({ v, n, why }));
+
+/* o = osoba, c = číslo (j / m), t = čas (min / pri / bud) */
+const SLOVESA = [
+  ["píšu", 1, "j", "pri"], ["čteme", 1, "m", "pri"], ["běžíš", 2, "j", "pri"], ["zpíváte", 2, "m", "pri"],
+  ["skáče", 3, "j", "pri"], ["hrají", 3, "m", "pri"],
+  ["psal jsem", 1, "j", "min"], ["byli jsme", 1, "m", "min"], ["četl jsi", 2, "j", "min"], ["šli jste", 2, "m", "min"],
+  ["spala", 3, "j", "min"], ["volali", 3, "m", "min"],
+  ["budu kreslit", 1, "j", "bud"], ["poneseme", 1, "m", "bud"], ["budeš vařit", 2, "j", "bud"], ["půjdete", 2, "m", "bud"],
+  ["bude pršet", 3, "j", "bud"], ["budou stavět", 3, "m", "bud"],
+].map(([w, o, c, t]) => ({ w, o, c, t }));
+const CISLO = { j: "jednotné", m: "množné" };
+const CAS = { min: "minulý", pri: "přítomný", bud: "budoucí" };
+const OSOBA_ZAJ = { "1j": "já", "2j": "ty", "3j": "on, ona, ono", "1m": "my", "2m": "vy", "3m": "oni, ony, ona" };
+
+const PRID = [
+  ["les", "lesní", ["lesový", "lesný"]], ["zima", "zimní", ["zimový", "zimný"]], ["dřevo", "dřevěný", ["dřevový", "dřevský"]],
+  ["sklo", "skleněný", ["sklovský", "sklení"]], ["otec", "otcův", ["otcový", "otecký"]], ["maminka", "maminčin", ["maminkový", "maminkin"]],
+  ["škola", "školní", ["školový", "školčí"]], ["hora", "horský", ["horový", "horinný"]], ["jaro", "jarní", ["jarový", "jaroský"]],
+  ["kov", "kovový", ["kovní", "kovský"]], ["papír", "papírový", ["papírní", "papírský"]], ["pes", "psí", ["psový", "pesní"]],
+  ["Praha", "pražský", ["prahský", "prahovský"]], ["zlato", "zlatý", ["zlatový", "zlatní"]], ["čokoláda", "čokoládový", ["čokoládní", "čokoládský"]],
+  ["slunce", "sluneční", ["sluncový", "slunceský"]], ["babička", "babiččin", ["babičkový", "babičkin"]], ["voda", "vodní", ["vodový", "vodecký"]],
+].map(([n, a, bad]) => ({ n, a, bad }));
+
+function learn() {
+  app.innerHTML = `<h2 class="clk" data-say="Mluvnické kategorie">📖 Mluvnické kategorie <span class="ico">🔊</span></h2>
+    <div class="box clk" data-say="U podstatných jmen určujeme rod, číslo a pád.">🧱 U <b>podstatných jmen</b> určujeme <b>rod, číslo a pád</b>. <span class="ico">🔊</span></div>
+    <table class="t">
+      <tr><th>Rod</th><th>poznám podle slova</th><th>příklad</th></tr>
+      <tr><td>${czSay("mužský živý")}</td><td>${czSay("ten (živá bytost)", "ten")}</td><td>${czSay("ten pes, ten učitel")}</td></tr>
+      <tr><td>${czSay("mužský neživý")}</td><td>${czSay("ten (věc)", "ten")}</td><td>${czSay("ten hrad, ten stůl")}</td></tr>
+      <tr><td>${czSay("ženský")}</td><td>${czSay("ta")}</td><td>${czSay("ta žena, ta kost")}</td></tr>
+      <tr><td>${czSay("střední")}</td><td>${czSay("to")}</td><td>${czSay("to město, to kuře")}</td></tr>
+    </table>
+    <div class="box clk" data-say="Číslo je jednotné, když jde o jednu věc, například strom. Množné, když jich je víc, například stromy.">🔢 <b>Číslo</b>: jednotné (strom) × množné (stromy). <span class="ico">🔊</span></div>
+    <table class="t"><tr><th>Pád</th><th>ptáme se</th></tr>
+      ${PADY.map(p => `<tr><td>${czSay(`<b>${p.n}. pád</b>`, `${p.n}. pád`)}</td><td>${czSay(p.q, p.q.replace(/[()]/g, ""))}</td></tr>`).join("")}</table>
+    <div class="box clk" data-say="U sloves určujeme osobu, číslo a čas. Například píšu: první osoba, číslo jednotné, čas přítomný.">🏃 U <b>sloves</b> určujeme <b>osobu, číslo a čas</b>. Píšu = 1. osoba, číslo jednotné, čas přítomný. <span class="ico">🔊</span></div>
+    <table class="t"><tr><th>osoba</th><th>jednotné</th><th>množné</th></tr>
+      ${[1, 2, 3].map(o => `<tr><td>${czSay(`${o}. osoba`)}</td><td>${czSay(OSOBA_ZAJ[o + "j"])}</td><td>${czSay(OSOBA_ZAJ[o + "m"])}</td></tr>`).join("")}</table>
+    <table class="t"><tr><th>čas</th><th>příklad</th></tr>
+      <tr><td>${czSay("minulý")}</td><td>${czSay("psal jsem, četli")}</td></tr>
+      <tr><td>${czSay("přítomný")}</td><td>${czSay("píšu, čtou")}</td></tr>
+      <tr><td>${czSay("budoucí")}</td><td>${czSay("budu psát, přečtu")}</td></tr></table>
+    <div class="box clk" data-say="Z podstatného jména utvoříme přídavné jméno. Les, lesní. Dřevo, dřevěný. Otec, otcův.">🪄 Z podstatného jména utvoříme přídavné: les → <b>lesní</b>, dřevo → <b>dřevěný</b>, otec → <b>otcův</b>. <span class="ico">🔊</span></div>`;
+  czBind();
+}
+
+function rodMode() {
+  const items = shuffle(Object.keys(RODY).flatMap(r => shuffle(NOUNS.filter(x => x.r === r)).slice(0, 3)))
+    .map(x => ({ t: x.w, k: x.r, why: rodWhy(x) }));
+  cvicSort({ title: "🧺 Roztřiď podle rodu", again: rodMode, items, cols: Object.entries(RODY).map(([k, t]) => ({ k, t })) });
+}
+
+function padMode() {
+  const items = shuffle(PAD_VETY).slice(0, 10).map(x => ({
+    q: x.v, say: x.v.replace(/<[^>]+>/g, ""), rate: 0.8,
+    opts: PADY.map(p => `${p.n}. pád`), a: `${x.n}. pád`, why: `${x.why} → ${x.n}. pád`,
+  }));
+  cvicChoice({ title: "❓ V jakém pádě je zvýrazněné slovo?", ask: "V jakém pádě je zvýrazněné slovo?", items, again: padMode });
+}
+
+function slovesoMode() {
+  const items = shuffle(SLOVESA).slice(0, 10).map(x => {
+    const kind = pick(["o", "c", "t"]);
+    const full = `${x.o}. osoba, číslo ${CISLO[x.c]}, čas ${CAS[x.t]}`;
+    if (kind === "o") return { q: `<b>${x.w}</b> – urči osobu`, say: `${x.w}. Urči osobu.`, opts: ["1. osoba", "2. osoba", "3. osoba"], a: `${x.o}. osoba`, why: `${OSOBA_ZAJ[x.o + x.c]} ${x.w} → ${full}` };
+    if (kind === "c") return { q: `<b>${x.w}</b> – urči číslo`, say: `${x.w}. Urči číslo.`, opts: ["jednotné", "množné"], a: CISLO[x.c], why: `${OSOBA_ZAJ[x.o + x.c]} ${x.w} → ${full}` };
+    return { q: `<b>${x.w}</b> – urči čas`, say: `${x.w}. Urči čas.`, opts: ["minulý", "přítomný", "budoucí"], a: CAS[x.t], why: `${x.w} → ${full}` };
+  });
+  cvicChoice({ title: "🏃 Urči sloveso", items, again: slovesoMode, cls: "three" });
+}
+
+function pridMode() {
+  const items = shuffle(PRID).slice(0, 10).map(x => ({
+    q: `<b>${x.n}</b> → ?`, say: `Jaké přídavné jméno utvoříme ze slova ${x.n}?`,
+    opts: shuffle([x.a, ...x.bad]), a: x.a, why: `${x.n} → ${x.a}`, after: x.a,
+  }));
+  cvicChoice({ title: "🪄 Utvoř přídavné jméno", items, again: pridMode, cls: "three" });
+}
+
+skolaStart({ scoreKey: "cjKategorieScore", english: false, demo: "Ten pes běží do lesa.", modes: { learn, rodMode, padMode, slovesoMode, pridMode } });
+</script>
+</body>
+</html>
