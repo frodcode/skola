@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9D%93%3C/text%3E%3C/svg%3E">
+<title>Druhy vět ❓</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  .veta { font-size: 1.8rem; font-weight: bold; }
+  .options.four button { font-size: 1.2rem; }
+  .options.znam button { font-size: 2.6rem; font-weight: bold; }
+  @media (max-width: 560px) { .options.znam { grid-template-columns: 1fr 1fr 1fr; } }
+  .sortcols .col h3 { font-size: 1rem; }
+  .pool .chip { font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>❓ Druhy vět</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="druhMode">🔍 Jaká je to věta?</button>
+  <button data-mode="znamMode">✏️ Znaménko</button>
+  <button data-mode="sortMode">🧺 Roztřiď</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+const DRUHY_VET = {
+  ozn: { t: "oznamovací", z: ".", e: "📢", d: "něco oznamuje, sděluje" },
+  taz: { t: "tázací", z: "?", e: "❓", d: "na něco se ptá" },
+  pra: { t: "přací", z: "!", e: "🌟", d: "něco si přeje (kéž, ať)" },
+  roz: { t: "rozkazovací", z: "!", e: "👉", d: "něco přikazuje nebo o něco žádá" },
+};
+const VETY = [
+  ["Venku sněží", "ozn"], ["Maminka peče cukroví", "ozn"], ["Pes spí v boudě", "ozn"], ["Zítra je středa", "ozn"],
+  ["Na stole svítí svíčka", "ozn"], ["Děti staví sněhuláka", "ozn"],
+  ["Kde máš čepici", "taz"], ["Půjdeš ven", "taz"], ["Kolik je hodin", "taz"], ["Kdo zazvonil", "taz"],
+  ["Máš rád zimu", "taz"], ["Co budeme dělat", "taz"],
+  ["Kéž by už byly Vánoce", "pra"], ["Ať se ti to povede", "pra"], ["Kéž by napadl sníh", "pra"], ["Ať jsi brzy zdravý", "pra"],
+  ["Kéž bychom vyhráli", "pra"], ["Ať se ti daří", "pra"],
+  ["Zavři okno", "roz"], ["Ukliď si pokoj", "roz"], ["Pojď sem", "roz"], ["Umyj si ruce", "roz"],
+  ["Podej mi knihu", "roz"], ["Nekřič", "roz"],
+].map(([w, k]) => ({ w, k, full: w + DRUHY_VET[k].z }));
+const vetaWhy = x => `${DRUHY_VET[x.k].t} věta ${DRUHY_VET[x.k].d} – na konci píšeme ${DRUHY_VET[x.k].z === "." ? "tečku" : DRUHY_VET[x.k].z === "?" ? "otazník" : "vykřičník"}`;
+const vetFew = (k, n) => shuffle(VETY.filter(x => x.k === k)).slice(0, n);
+
+function learn() {
+  app.innerHTML = `<h2 class="clk" data-say="Druhy vět">📖 Druhy vět <span class="ico">🔊</span></h2>
+    ${Object.values(DRUHY_VET).map(d => {
+      const ex = VETY.filter(x => DRUHY_VET[x.k] === d).slice(0, 2);
+      return `<div class="box clk" data-say="Věta ${d.t} ${d.d}.">${d.e} <b>${d.t}</b> – ${d.d}. Na konci: <b style="font-size:1.6rem">${d.z}</b> <span class="ico">🔊</span><br>
+        ${ex.map(x => czSay(`<span class="veta">${x.full}</span>`, x.full)).join(" &nbsp; ")}</div>`;
+    }).join("")}
+    <div class="box clk" data-say="Tázací věta často začíná slovem kdo, co, kde, kdy nebo kolik. Přací věta často začíná slovem kéž nebo ať.">💡 Tázací věta často začíná: <b>kdo, co, kde, kdy, kolik</b>. Přací věta: <b>kéž, ať</b>. <span class="ico">🔊</span></div>
+    <p class="center note">Klikni na větu a poslechni si ji.</p>`;
+  czBind();
+}
+
+function druhMode() {
+  const items = shuffle(Object.keys(DRUHY_VET).flatMap(k => vetFew(k, 2)).concat(vetFew(pick(["ozn", "taz"]), 1))).map(x => ({
+    q: `<span class="veta">${x.full}</span>`, say: x.full, rate: 0.8,
+    opts: Object.values(DRUHY_VET).map(d => d.t), a: DRUHY_VET[x.k].t, why: vetaWhy(x),
+  }));
+  cvicChoice({ title: "🔍 Jaká je to věta?", ask: "Jaká je to věta?", items, again: druhMode, cls: "four" });
+}
+
+function znamMode() {
+  const items = shuffle(VETY).slice(0, 10).map(x => ({
+    q: `<span class="veta">${x.w}<span class="gap">_</span></span>`, say: x.full, rate: 0.8,
+    opts: [".", "?", "!"], a: DRUHY_VET[x.k].z, why: vetaWhy(x),
+  }));
+  cvicChoice({ title: "✏️ Jaké znaménko patří na konec?", items, again: znamMode, cls: "znam" });
+}
+
+function sortMode() {
+  const items = shuffle(Object.keys(DRUHY_VET).flatMap(k => vetFew(k, 2))).map(x => ({ t: x.full, k: x.k, why: vetaWhy(x) }));
+  cvicSort({ title: "🧺 Roztřiď věty", again: sortMode, items, cols: Object.entries(DRUHY_VET).map(([k, d]) => ({ k, t: `${d.e} ${d.t}` })) });
+}
+
+skolaStart({ scoreKey: "cjDruhyVetScore", english: false, demo: "Kéž by už byly Vánoce!", modes: { learn, druhMode, znamMode, sortMode } });
+</script>
+</body>
+</html>
