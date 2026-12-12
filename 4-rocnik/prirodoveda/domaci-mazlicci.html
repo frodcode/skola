@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%90%A2%3C/text%3E%3C/svg%3E">
+<title>Domácí mazlíčci 🐢</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  .lm { background: #fff; border: 2px solid #ddd6ff; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+  .lm h3 { margin: 4px 0 6px; color: #3a2d99; font-size: 1.3rem; }
+  .lm .em { font-size: 1.8rem; vertical-align: -.15em; }
+  .lm .f { display: block; padding: 4px 6px; border-radius: 8px; font-size: 1.1rem; }
+  .lm .f:hover { background: #f3f0ff; }
+  .lm .f .ico, .lm h3 .ico { font-size: .75em; opacity: .55; }
+  .sortcols .chip { font-size: 1rem; }
+  .sortcols h3 { font-size: 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>🐢 Domácí mazlíčci</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="quiz">❓ Kvíz</button>
+  <button data-mode="whose">🧺 Čí je to?</button>
+  <button data-mode="group">🦴 Savec, nebo plaz?</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+/* k = klíč zvířete; f = věty v Učím se; s = krátké znaky pro třídění (jen ty, které platí pro jediné zvíře) */
+const PETS = [
+  { k: "z", e: "🐢", n: "Želva suchozemská", f: [
+    "Želva je plaz.",
+    "Tělo jí chrání pevný krunýř. Při nebezpečí do něj zatáhne hlavu i nohy.",
+    "Nemá zuby. Potravu ukusuje ostrým rohovitým zobákem.",
+    "Je býložravá – žere listy, trávu a byliny.",
+    "Je studenokrevná: teplota jejího těla se mění podle teploty okolí.",
+    "V zimě upadá do zimního spánku.",
+    "Klade vejce.",
+    "Dožívá se desítek let.",
+  ], s: ["plaz", "krunýř", "rohovitý zobák místo zubů", "studenokrevná", "zimní spánek", "klade vejce", "dožívá se desítek let"] },
+  { k: "m", e: "🐾", n: "Morče", f: [
+    "Morče je savec. Patří mezi hlodavce.",
+    "Pochází z Jižní Ameriky.",
+    "Je býložravec – žere seno, trávu a zeleninu.",
+    "Neumí si samo vytvořit vitamín C. Musí ho dostávat v potravě, například v paprice.",
+    "Je společenské, chováme aspoň dvě morčata.",
+    "Mláďata se rodí osrstěná a vidí.",
+    "Zuby mu rostou celý život, proto musí stále hlodat a žvýkat seno.",
+    "Dožívá se pěti až osmi let.",
+  ], s: ["z Jižní Ameriky", "potřebuje vitamín C z potravy", "chováme aspoň dvě", "mláďata se rodí osrstěná a vidí", "dožívá se 5–8 let"] },
+  { k: "k", e: "🐹", n: "Křeček zlatý", f: [
+    "Křeček je savec. Patří mezi hlodavce.",
+    "Pochází ze Sýrie.",
+    "Je aktivní hlavně v noci, ve dne spí.",
+    "Má lícní torby. Nosí v nich potravu do své zásobárny.",
+    "Je samotář, chováme ho samotného.",
+    "Žere hlavně semena a zrní.",
+    "Mláďata se rodí holá a slepá.",
+    "Zuby mu rostou celý život.",
+    "Dožívá se dvou až tří let.",
+  ], s: ["ze Sýrie", "aktivní hlavně v noci", "lícní torby", "samotář", "hlavně semena a zrní", "mláďata se rodí holá a slepá", "dožívá se 2–3 let"] },
+];
+const PET_COLS = PETS.map(p => ({ k: p.k, t: `${p.e} ${p.n}` }));
+const PET_NAMES = PETS.map(p => p.n);
+const petSay = s => czClean(s.replace(/5–8/g, "pět až osm").replace(/2–3/g, "dvou až tří")).replace(/\s+([.,?!])/g, "$1");
+
+/* kvíz: [otázka, správná odpověď, špatné možnosti…]; bez špatných možností se nabídnou jména zvířat */
+const PET_Q = [
+  ["Které z těchto zvířat je plaz?", "Želva suchozemská"],
+  ["Které zvíře má lícní torby?", "Křeček zlatý"],
+  ["Které zvíře pochází z Jižní Ameriky?", "Morče"],
+  ["Které zvíře pochází ze Sýrie?", "Křeček zlatý"],
+  ["Které zvíře potřebuje vitamín C v potravě?", "Morče"],
+  ["Které zvíře je aktivní hlavně v noci?", "Křeček zlatý"],
+  ["Které zvíře klade vejce?", "Želva suchozemská"],
+  ["Které zvíře nemá zuby?", "Želva suchozemská"],
+  ["Které zvíře chováme samotné, protože je samotář?", "Křeček zlatý"],
+  ["Které zvíře chováme aspoň ve dvojici?", "Morče"],
+  ["Které zvíře upadá v zimě do zimního spánku?", "Želva suchozemská"],
+  ["Čí mláďata se rodí osrstěná a vidí?", "Morče"],
+  ["Které zvíře se dožívá nejdéle?", "Želva suchozemská"],
+  ["Čím ukusuje želva potravu?", "rohovitým zobákem", "ostrými zuby", "drápy", "jazykem"],
+  ["Co dělá želva při nebezpečí?", "zatáhne hlavu a nohy do krunýře", "uteče do nory", "nafoukne se", "zakousne se"],
+  ["Proč musí morče a křeček stále hlodat?", "zuby jim rostou celý život", "mají hlad", "nemají zuby", "čistí si srst"],
+  ["K čemu má křeček lícní torby?", "nosí v nich potravu do zásoby", "dýchá jimi", "hřeje se v nich", "pije jimi vodu"],
+  ["Co znamená, že je želva studenokrevná?", "teplota jejího těla se mění podle okolí", "má vždy studené nohy", "pije jen studenou vodu", "žije jen v zimě"],
+  ["Jak dlouho se dožívá křeček zlatý?", "2–3 roky", "desítky let", "5–8 let", "jeden měsíc"],
+  ["Do které skupiny zvířat patří morče a křeček?", "hlodavci", "plazi", "ptáci", "obojživelníci"],
+];
+
+function learn() {
+  const intro = "Domácí mazlíčci potřebují správnou potravu, čistý domov a naši péči. Poznej želvu, morče a křečka.";
+  app.innerHTML = `<h2 class="clk" data-say="Domácí mazlíčci">📖 Domácí mazlíčci <span class="ico">🔊</span></h2>
+    <div class="box clk" data-say="${intro}">🏡 ${intro} <span class="ico">🔊</span></div>
+    <p class="center note">Klikni na název nebo na větu a poslechni si ji.</p>
+    ${PETS.map(p => `<div class="lm">
+      <h3 class="clk" data-say="${p.n}"><span class="em">${p.e}</span> ${p.n} <span class="ico">🔊</span></h3>
+      ${p.f.map(t => `<span class="f clk" data-say="${petSay(t)}">${t} <span class="ico">🔊</span></span>`).join("")}
+    </div>`).join("")}
+    <div class="box clk" data-say="Savci mají srst, rodí živá mláďata a krmí je mlékem. Plazi mají šupiny nebo krunýř a kladou vejce.">🦴 <b>Savci</b> mají srst, rodí živá mláďata a krmí je mlékem. <b>Plazi</b> mají šupiny nebo krunýř a kladou vejce. <span class="ico">🔊</span></div>
+    <div class="center"><button class="btn" id="go">❓ Zkusit kvíz</button></div>`;
+  czBind();
+  app.querySelector("#go").onclick = () => document.querySelector('nav [data-mode="quiz"]').click();
+}
+
+function quiz() {
+  const items = shuffle(PET_Q).slice(0, 10).map(([q, a, ...bad]) => ({
+    q, say: petSay(q), a, opts: shuffle(bad.length ? [a, ...bad] : PET_NAMES), after: petSay(a),
+  }));
+  cvicChoice({ title: "❓ Kvíz o mazlíčcích", items, again: quiz });
+}
+
+function whose() {
+  const items = shuffle(PETS.flatMap(p => shuffle(p.s).slice(0, 3).map(t => ({ t, k: p.k, say: petSay(t) }))));
+  cvicSort({ title: "🧺 Čí je to?", cols: PET_COLS, items, again: whose });
+}
+
+const GROUP_COLS = [{ k: "s", t: "🐾 Savec" }, { k: "p", t: "🦎 Plaz" }];
+const GROUP_ITEMS = [
+  { t: "🐢 želva", k: "p", say: "želva" }, { t: "🐾 morče", k: "s", say: "morče" }, { t: "🐹 křeček", k: "s", say: "křeček" },
+  { t: "🦎 ještěrka", k: "p", say: "ještěrka" }, { t: "🐍 had", k: "p", say: "had" }, { t: "🐊 krokodýl", k: "p", say: "krokodýl" },
+  { t: "🐇 králík", k: "s", say: "králík" }, { t: "🐕 pes", k: "s", say: "pes" }, { t: "🐈 kočka", k: "s", say: "kočka" },
+  { t: "🐁 myš", k: "s", say: "myš" },
+];
+function group() {
+  const items = shuffle(GROUP_ITEMS).slice(0, 8);
+  cvicSort({ title: "🦴 Savec, nebo plaz?", cols: GROUP_COLS, items, again: group });
+}
+
+skolaStart({ scoreKey: "prMazlicciScore", english: false, demo: "Křeček nosí potravu v lícních torbách.", modes: { learn, quiz, whose, group } });
+</script>
+</body>
+</html>

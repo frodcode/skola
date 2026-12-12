@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<title>Pranostiky ❄️</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  .lm { background: #fff; border: 2px solid #ddd6ff; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+  .lm h3 { margin: 4px 0 6px; color: #3a2d99; font-size: 1.25rem; }
+  .lm .f { display: block; padding: 4px 6px; border-radius: 8px; font-size: 1.1rem; }
+  .lm .f:hover { background: #f3f0ff; }
+  .lm .f b { color: #3a2d99; }
+  .lm .f .m { display: block; font-size: .95rem; color: #555; margin-left: 10px; }
+  .lm .f .ico, .lm h3 .ico { font-size: .75em; opacity: .55; }
+  .sortcols .chip { font-size: 1rem; }
+  .sortcols h3 { font-size: 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>❄️ Pranostiky</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="quiz">🧩 Dokonči pranostiku</button>
+  <button data-mode="meaning">💡 Co to znamená?</button>
+  <button data-mode="season">🧺 Roční období</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+/* a = začátek, b = konec, d = kdy, s = roční období, m = co znamená, g = skupina podobných významů */
+const PRA_LIST = [
+  { a: "Na svatého Martina", b: "kouřívá se z komína.", d: "11. listopadu", s: "p", g: "c", m: "V polovině listopadu už bývá zima a začíná se topit." },
+  { a: "Martin přijíždí", b: "na bílém koni.", d: "11. listopadu", s: "p", g: "c", m: "Kolem svatého Martina často poprvé sněží." },
+  { a: "Na svatou Kateřinu", b: "schovej se pod peřinu.", d: "25. listopadu", s: "p", g: "c", m: "Koncem listopadu bývá zima, je čas se zahřát." },
+  { a: "Lucie noci upije", b: "a dne nepřidá.", d: "13. prosince", s: "z", g: "d", m: "V polovině prosince jsou nejdelší noci a nejkratší dny." },
+  { a: "Na Boží narození", b: "o bleší převalení.", d: "25. prosince", s: "z", g: "d", m: "Po Vánocích se den začíná prodlužovat, zatím jen o kousíček." },
+  { a: "Na Nový rok", b: "o slepičí krok.", d: "1. ledna", s: "z", g: "d", m: "Na Nový rok je den zase o malý kousek delší." },
+  { a: "Na Tři krále", b: "o skok dále.", d: "6. ledna", s: "z", g: "d", m: "Kolem Tří králů je den znatelně delší." },
+  { a: "Na Hromnice", b: "o hodinu více.", d: "2. února", s: "z", g: "d", m: "Začátkem února je den asi o hodinu delší než o Vánocích." },
+  { a: "Únor bílý,", b: "pole sílí.", d: "v únoru", s: "z", g: "u", m: "Sníh v únoru chrání pole před mrazem a dá půdě vodu." },
+  { a: "Na svatého Řehoře", b: "čáp letí přes moře.", d: "12. března", s: "j", g: "a", m: "V polovině března se z teplých krajin vracejí čápi." },
+  { a: "Březen,", b: "za kamna vlezem.", d: "v březnu", s: "j", g: "c", m: "Na začátku jara bývá ještě chladno." },
+  { a: "Na svatého Jiří", b: "vylézají hadi a štíři.", d: "24. dubna", s: "j", g: "a", m: "Koncem dubna se oteplí a vylézají hadi a ještěrky." },
+  { a: "Studený máj –", b: "v stodole ráj.", d: "v květnu", s: "j", g: "u", m: "Chladný a vlhký květen slibuje dobrou úrodu." },
+  { a: "Medardova kápě", b: "čtyřicet dní kápe.", d: "8. června", s: "l", g: "r", m: "Když na Medarda prší, může pršet ještě dlouho." },
+];
+const PRA_SEASONS = [
+  { k: "p", t: "🍂 Podzim" }, { k: "z", t: "❄️ Zima" }, { k: "j", t: "🌷 Jaro" }, { k: "l", t: "☀️ Léto" },
+];
+const praFull = p => `${p.a} ${p.b}`;
+const praSay = s => czClean(s.replace(/–/g, ",")).replace(/\s+([.,?!])/g, "$1");
+
+function learn() {
+  const intro = "Pranostiky jsou lidová rčení o počasí a přírodě. Vznikly ze zkušeností našich předků. Často se váží ke dni nějakého svatého nebo k měsíci.";
+  app.innerHTML = `<h2 class="clk" data-say="Pranostiky">📖 Pranostiky <span class="ico">🔊</span></h2>
+    <div class="box clk" data-say="${intro}">🧓 ${intro} <span class="ico">🔊</span></div>
+    <p class="center note">Klikni na pranostiku a poslechni si ji i s vysvětlením. Roční období tu řadíme podle měsíců: podzim = září, říjen, listopad; zima = prosinec, leden, únor; jaro = březen, duben, květen; léto = červen, červenec, srpen.</p>
+    ${PRA_SEASONS.map(s => `<div class="lm">
+      <h3 class="clk" data-say="${czClean(s.t)}">${s.t} <span class="ico">🔊</span></h3>
+      ${PRA_LIST.filter(p => p.s === s.k).map(p => `<span class="f clk" data-say="${praSay(praFull(p) + " " + p.m)}"><b>${praFull(p)}</b> (${p.d}) <span class="ico">🔊</span><span class="m">${p.m}</span></span>`).join("")}
+    </div>`).join("")}
+    <div class="center"><button class="btn" id="go">🧩 Zkusit dokončit pranostiky</button></div>`;
+  czBind();
+  app.querySelector("#go").onclick = () => document.querySelector('nav [data-mode="quiz"]').click();
+}
+
+function quiz() {
+  const ends = PRA_LIST.map(p => p.b);
+  const items = shuffle(PRA_LIST).slice(0, 8).map(p => ({
+    q: `${p.a} …`, say: praSay(`${p.a}, jak to pokračuje?`), a: p.b,
+    opts: shuffle([p.b, ...shuffle(ends.filter(x => x !== p.b)).slice(0, 3)]),
+    after: praSay(praFull(p)),
+  }));
+  cvicChoice({ title: "🧩 Dokonči pranostiku", items, again: quiz });
+}
+
+function meaning() {
+  const items = shuffle(PRA_LIST).slice(0, 6).map(p => ({
+    q: `Co znamená: „${praFull(p)}“?`, say: praSay(`Co znamená: ${praFull(p)}`), a: p.m,
+    opts: shuffle([p.m, ...shuffle(PRA_LIST.filter(x => x.g !== p.g).map(x => x.m)).slice(0, 2)]),
+    after: praSay(p.m),
+  }));
+  cvicChoice({ title: "💡 Co to znamená?", items, again: meaning });
+}
+
+function season() {
+  const items = shuffle(PRA_LIST).slice(0, 8).map(p => ({ t: praFull(p), k: p.s, say: praSay(praFull(p)), why: `platí ${p.d}` }));
+  cvicSort({ title: "🧺 Do kterého ročního období patří?", cols: PRA_SEASONS, items, again: season });
+}
+
+skolaStart({ scoreKey: "cjPranostikyScore", english: false, demo: "Na svatou Kateřinu schovej se pod peřinu.", modes: { learn, quiz, meaning, season } });
+</script>
+</body>
+</html>
