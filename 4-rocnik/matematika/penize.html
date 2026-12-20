@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E">
+<title>Peníze a nakupování 💰</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  .money { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin: 8px 0; }
+  .coin { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6c8, #e6b800); border: 3px solid #b38f00; font-weight: bold; font-size: 1.05rem; color: #5a4600; }
+  .coin.s { background: radial-gradient(circle at 35% 35%, #ffffff, #c9c9c9); border-color: #8a8a8a; color: #333; }
+  .bill { display: inline-flex; align-items: center; justify-content: center; min-width: 86px; height: 46px; border-radius: 8px; border: 3px solid #2d7a2a; background: #d8f5d0; font-weight: bold; font-size: 1.1rem; color: #1f5a1d; padding: 0 6px; }
+  .bill.b5 { border-color: #7a3d99; background: #efe0fa; color: #55237a; }
+  .bill.b1 { border-color: #8a5a00; background: #f8e9cc; color: #6a4300; }
+  .bill.b2 { border-color: #9a2c2c; background: #fadcdc; color: #7a1f1f; }
+  .shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .shop .it { background: #fff; border: 2px solid #ddd6ff; border-radius: 12px; padding: 8px; text-align: center; font-size: 1.1rem; }
+  .shop .it .e { font-size: 2rem; display: block; }
+  .lm { background: #fff; border: 2px solid #ddd6ff; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+  .lm h3 { margin: 4px 0 6px; color: #3a2d99; font-size: 1.25rem; }
+  .lm .f { display: block; padding: 4px 6px; border-radius: 8px; font-size: 1.1rem; }
+  .lm .f:hover { background: #f3f0ff; }
+  .lm .ico { font-size: .75em; opacity: .55; }
+  .task .money { font-size: 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>💰 Peníze a nakupování</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="count">🪙 Kolik je to peněz?</button>
+  <button data-mode="shop">🛒 Nákup</button>
+  <button data-mode="change">💵 Kolik mi vrátí?</button>
+  <button data-mode="budget">📒 Příjem, nebo výdaj?</button>
+  <button data-mode="need">🤔 Potřeba, nebo přání?</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+const PEN_COINS = [1, 2, 5, 10, 20, 50];
+const PEN_BILLS = [100, 200, 500, 1000, 2000, 5000];
+const penRnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const penKc = n => `${n} ${n === 1 ? "koruna" : n >= 2 && n <= 4 ? "koruny" : "korun"}`;
+function penPiece(v) {
+  if (v < 100) return `<span class="coin${v >= 10 ? "" : " s"}">${v} Kč</span>`;
+  const c = v === 100 ? "" : v === 200 ? " b2" : v === 500 ? " b5" : " b1";
+  return `<span class="bill${c}">${v} Kč</span>`;
+}
+const penShow = vals => `<div class="money">${vals.map(penPiece).join("")}</div>`;
+
+const PEN_ITEMS = [
+  { e: "🥖", n: "rohlík", p: 4 }, { e: "🥛", n: "mléko", p: 24 }, { e: "🧈", n: "máslo", p: 49 },
+  { e: "🍎", n: "jablko", p: 8 }, { e: "🍫", n: "čokoláda", p: 35 }, { e: "📓", n: "sešit", p: 18 },
+  { e: "✏️", n: "tužka", p: 12 }, { e: "🧃", n: "džus", p: 29 }, { e: "🍌", n: "banán", p: 6 },
+  { e: "🧀", n: "sýr", p: 42 }, { e: "🍞", n: "chleba", p: 38 }, { e: "🥚", n: "vejce", p: 5 },
+];
+
+function learn() {
+  const t1 = "U nás platíme českými korunami. Zkratka je Kč. Jedna koruna má sto haléřů, ale haléře už jako mince nemáme.";
+  const t2 = "Mince jsou 1, 2, 5, 10, 20 a 50 korun. Bankovky jsou 100, 200, 500, 1000, 2000 a 5000 korun.";
+  const rules = [
+    ["🛒 Kolik zaplatím?", "Ceny všech věcí sečtu. Když kupuji víc kusů stejné věci, cenu vynásobím počtem kusů. Například 3 rohlíky po 4 korunách jsou 3 krát 4, to je 12 korun."],
+    ["💵 Kolik mi vrátí?", "Od peněz, kterými platím, odečtu cenu nákupu. Například platím 100 korun a nákup stojí 64 korun. 100 mínus 64 je 36. Vrátí mi 36 korun."],
+    ["📒 Příjmy a výdaje", "Příjem jsou peníze, které dostanu, třeba kapesné nebo výplata. Výdaj jsou peníze, které utratím, třeba za nákup nebo za jízdenku."],
+    ["🐷 Rozpočet a spoření", "Rozpočet je plán, kolik peněz dostanu a kolik utratím. Když utratím méně, než dostanu, můžu ušetřit. Úspory si dám do prasátka nebo do banky."],
+    ["🤔 Potřeba, nebo přání?", "Potřeba je to, bez čeho se neobejdu, třeba jídlo, oblečení nebo léky. Přání je to, co bych chtěl, ale obejdu se bez toho, třeba nová hračka. Nejdřív platím potřeby."],
+  ];
+  app.innerHTML = `<h2 class="clk" data-say="Peníze a nakupování">📖 Peníze a nakupování <span class="ico">🔊</span></h2>
+    <div class="box clk" data-say="${t1}">💰 ${t1} <span class="ico">🔊</span></div>
+    <div class="lm clk" data-say="${t2}"><h3>🪙 Mince a bankovky <span class="ico">🔊</span></h3>
+      ${penShow(PEN_COINS)}${penShow(PEN_BILLS)}</div>
+    ${rules.map(([h, t]) => `<div class="lm"><h3 class="clk" data-say="${czClean(h)}">${h} <span class="ico">🔊</span></h3><span class="f clk" data-say="${t}">${t} <span class="ico">🔊</span></span></div>`).join("")}
+    <div class="lm"><h3 class="clk" data-say="Ceník obchodu">🏪 Ceník obchodu <span class="ico">🔊</span></h3>
+      <div class="shop">${PEN_ITEMS.map(x => `<div class="it clk" data-say="${x.n}, ${penKc(x.p)}"><span class="e">${x.e}</span>${x.n}<br><b>${x.p} Kč</b></div>`).join("")}</div></div>`;
+  czBind();
+}
+
+/* 🪙 Spočítej peníze: 3–6 mincí a bankovek */
+function penGenCount() {
+  const big = Math.random() < .5;
+  const pool = big ? [...PEN_COINS.slice(2), 100, 200, 500] : PEN_COINS;
+  const vals = Array.from({ length: penRnd(3, 6) }, () => pick(pool)).sort((a, b) => b - a);
+  const sum = vals.reduce((s, v) => s + v, 0);
+  return { q: "Kolik je to dohromady korun?", a: sum, vals, say: "Kolik je to dohromady korun?",
+    help: `Začni od největší: ${vals.join(" + ")} = ?` };
+}
+function count() {
+  const items = Array.from({ length: 8 }, penGenCount);
+  cvicAsk({
+    title: "🪙 Kolik je to peněz?", items, again: count, numeric: true, placeholder: "korun",
+    prompt: x => `${penShow(x.vals)}Kolik je to dohromady? <span class="gap">?</span> Kč`,
+    say: x => speakCz(x.say), answer: x => x.a,
+    check: (x, v) => +v.replace(/\s/g, "") === x.a,
+    help: x => x.help,
+    solution: x => `${x.vals.join(" + ")} = ${x.a} Kč`,
+    after: x => speakCz(`Dohromady je to ${penKc(x.a)}.`),
+  });
+}
+
+/* 🛒 Nákup: několik kusů a dvě různé věci */
+function penGenShop() {
+  const [a, b] = shuffle(PEN_ITEMS).slice(0, 2);
+  const ka = penRnd(1, 4), kb = penRnd(1, 3), sum = ka * a.p + kb * b.p;
+  const ks = n => `${n} ${n === 1 ? "kus" : n <= 4 ? "kusy" : "kusů"}`, cap = s => s[0].toUpperCase() + s.slice(1);
+  const txt = `${cap(a.n)} stojí ${a.p} Kč, koupíš ${ks(ka)}. ${cap(b.n)} stojí ${b.p} Kč, koupíš ${ks(kb)}.`;
+  const say = `${cap(a.n)} stojí ${penKc(a.p)}, koupíš ${ks(ka)}. ${cap(b.n)} stojí ${penKc(b.p)}, koupíš ${ks(kb)}. Kolik zaplatíš?`;
+  return { q: `${a.e} ${b.e}<br>${txt}<br>Kolik zaplatíš?`, a: sum, say,
+    help: `${ka} · ${a.p} = ${ka * a.p}, ${kb} · ${b.p} = ${kb * b.p}, pak sečti.`,
+    sol: `${ka} · ${a.p} + ${kb} · ${b.p} = ${ka * a.p} + ${kb * b.p} = ${sum} Kč` };
+}
+function shop() {
+  const items = Array.from({ length: 8 }, penGenShop);
+  cvicAsk({
+    title: "🛒 Nákup", items, again: shop, numeric: true, placeholder: "korun",
+    prompt: x => `${x.q} <span class="gap">?</span> Kč`,
+    say: x => speakCz(x.say), answer: x => x.a,
+    check: (x, v) => +v.replace(/\s/g, "") === x.a,
+    help: x => x.help, solution: x => x.sol,
+    after: x => speakCz(`Zaplatíš ${penKc(x.a)}.`),
+  });
+}
+
+/* 💵 Kolik mi vrátí */
+function penGenChange() {
+  const pay = pick([50, 100, 100, 200, 200, 500, 1000]);
+  const price = penRnd(Math.ceil(pay * .3), pay - 1);
+  return { q: `Nákup stojí <b>${price} Kč</b>. Platíš ${penPiece(pay)}<br>Kolik ti vrátí?`, a: pay - price, pay, price,
+    say: `Nákup stojí ${penKc(price)}. Platíš ${pay < 100 ? "mincí" : "bankovkou"} ${pay} korun. Kolik ti vrátí?` };
+}
+function change() {
+  const items = Array.from({ length: 8 }, penGenChange);
+  cvicAsk({
+    title: "💵 Kolik mi vrátí?", items, again: change, numeric: true, placeholder: "korun",
+    prompt: x => `${x.q} <span class="gap">?</span> Kč`,
+    say: x => speakCz(x.say), answer: x => x.a,
+    check: (x, v) => +v.replace(/\s/g, "") === x.a,
+    help: x => `Počítej ${x.pay} − ${x.price}. Nebo doplňuj: ${x.price} a kolik je ${x.pay}?`,
+    solution: x => `${x.pay} − ${x.price} = ${x.a} Kč`,
+    after: x => speakCz(`Vrátí ti ${penKc(x.a)}.`),
+  });
+}
+
+const PEN_BUDGET = [
+  ["kapesné od rodičů", "p"], ["dárek od babičky – 200 Kč", "p"], ["výplata za práci", "p"], ["prodej starého kola", "p"],
+  ["odměna za pomoc sousedce", "p"], ["vrácené peníze za lístek", "p"],
+  ["nákup v obchodě", "v"], ["jízdenka na autobus", "v"], ["lístek do kina", "v"], ["nájem za byt", "v"],
+  ["nový sešit", "v"], ["zaplacená elektřina", "v"], ["dárek pro kamaráda", "v"],
+];
+function budget() {
+  const items = shuffle(PEN_BUDGET).slice(0, 10).map(([t, k]) => ({ t, k }));
+  cvicSort({ title: "📒 Příjem, nebo výdaj?", cols: [{ k: "p", t: "➕ Příjem" }, { k: "v", t: "➖ Výdaj" }], items, again: budget });
+}
+
+const PEN_NEED = [
+  ["chleba a mléko", "n"], ["zimní bunda", "n"], ["léky pro nemocného", "n"], ["boty, když jsou malé", "n"], ["školní sešity", "n"], ["teplá voda", "n"],
+  ["nová hra do mobilu", "w"], ["pátá plyšová hračka", "w"], ["zmrzlina", "w"], ["drahé značkové tričko", "w"], ["sběratelské kartičky", "w"], ["dálkově ovládané auto", "w"],
+];
+function need() {
+  const items = shuffle(PEN_NEED).slice(0, 10).map(([t, k]) => ({ t, k }));
+  cvicSort({ title: "🤔 Potřeba, nebo přání?", cols: [{ k: "n", t: "🍞 Potřeba" }, { k: "w", t: "🎁 Přání" }], items, again: need });
+}
+
+skolaStart({ scoreKey: "mPenizeScore", english: false, demo: "Nákup stojí 64 korun. Platím stovkou. Vrátí mi 36 korun.", modes: { learn, count, shop, change, budget, need } });
+</script>
+</body>
+</html>

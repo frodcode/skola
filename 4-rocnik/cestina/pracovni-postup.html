@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8D%AA%3C/text%3E%3C/svg%3E">
+<title>Popis pracovního postupu 🍪</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  .lm { background: #fff; border: 2px solid #ddd6ff; border-radius: 14px; padding: 10px 14px; margin: 10px 0; }
+  .lm h3 { margin: 4px 0 6px; color: #3a2d99; font-size: 1.25rem; }
+  .lm .f { display: block; padding: 4px 6px; border-radius: 8px; font-size: 1.1rem; }
+  .lm .f:hover { background: #f3f0ff; }
+  .lm .ico, h3 .ico { font-size: .75em; opacity: .55; }
+  .lm .f b { color: #3a2d99; }
+  .track { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+  .track .row { background: #c8f7c5; color: #2d7a2a; border-radius: 12px; padding: 8px 12px; font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+  #pool .chip { font-size: 1.05rem; text-align: left; }
+  .pool { flex-direction: column; align-items: stretch; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>🍪 Popis pracovního postupu</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="order">🔢 Seřaď kroky</button>
+  <button data-mode="verbs">🔨 Přesné sloveso</button>
+  <button data-mode="links">🔗 Nejprve, potom, nakonec</button>
+  <button data-mode="same">✋ Stejný tvar</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+const PP_TASKS = [
+  { t: "🍫 Kakaové kuličky", s: [
+    "Nejprve rozdrtíme piškoty v sáčku válečkem.",
+    "Potom k nim přidáme kakao a moučkový cukr.",
+    "Pak přidáme změklé máslo a trochu mléka.",
+    "Vše prohněteme rukama, až vznikne hladké těsto.",
+    "Z těsta tvoříme malé kuličky.",
+    "Nakonec kuličky obalíme v kokosu a dáme je do lednice." ] },
+  { t: "🥪 Jednohubky", s: [
+    "Nejdříve si umyjeme ruce a připravíme prkénko.",
+    "Veku nakrájíme na tenká kolečka.",
+    "Každé kolečko namažeme pomazánkou.",
+    "Na pomazánku položíme plátek sýra a kousek okurky.",
+    "Vše propíchneme párátkem, aby se to nerozpadlo.",
+    "Nakonec jednohubky naaranžujeme na talíř." ] },
+  { t: "🍵 Čaj", s: [
+    "Nejprve nalijeme vodu do konvice.",
+    "Vodu přivedeme k varu.",
+    "Do hrnku vložíme sáček čaje.",
+    "Sáček zalijeme horkou vodou.",
+    "Po pěti minutách sáček vyndáme.",
+    "Nakonec čaj osladíme medem a necháme ho trochu vychladnout." ] },
+  { t: "🌱 Zasazení semínka", s: [
+    "Nejdříve nasypeme do květináče hlínu.",
+    "Prstem uděláme v hlíně malý důlek.",
+    "Do důlku vložíme semínko.",
+    "Semínko zasypeme tenkou vrstvou hlíny.",
+    "Hlínu opatrně zalijeme vodou.",
+    "Nakonec dáme květináč na světlé místo." ] },
+  { t: "⭐ Papírová hvězda", s: [
+    "Nejprve si připravíme barevný papír, tužku a nůžky.",
+    "Na papír obkreslíme šablonu hvězdy.",
+    "Hvězdu opatrně vystřihneme.",
+    "Doprostřed hvězdy uděláme malou dírku.",
+    "Dírkou provlékneme stužku a zavážeme ji.",
+    "Nakonec hvězdu pověsíme na stromeček." ] },
+];
+
+function learn() {
+  const intro = "Popis pracovního postupu je návod, jak něco vyrobit nebo připravit. Kroky musí jít přesně za sebou, aby podle návodu mohl pracovat kdokoli.";
+  const parts = [
+    ["1️⃣ Nadpis a úvod", "Co budeme dělat. Například: Kakaové kuličky."],
+    ["2️⃣ Pomůcky a suroviny", "Co si musíme připravit. Například: piškoty, kakao, máslo, cukr, mléko, kokos, miska."],
+    ["3️⃣ Postup", "Jednotlivé kroky popořadě. Každý krok je jedna věta."],
+    ["4️⃣ Závěr", "Výsledek nebo rada. Například: Kuličky vydrží v lednici tři dny."],
+  ];
+  const tips = [
+    ["🔗 Spojovací slova", "Nejprve, nejdříve, potom, pak, poté, dále, mezitím, nakonec, na závěr."],
+    ["🔨 Přesná slovesa", "Místo slov udělat a dát píšeme přesně: nakrájet, rozdrtit, promíchat, namazat, zalít, vystřihnout."],
+    ["✋ Jeden tvar slovesa", "Celý návod píšeme stejně. Buď jako rozkaz: nakrájej, promíchej. Nebo v množném čísle: nakrájíme, promícháme. Tvary nemícháme."],
+  ];
+  const ex = PP_TASKS[0];
+  app.innerHTML = `<h2 class="clk" data-say="Popis pracovního postupu">📖 Popis pracovního postupu <span class="ico">🔊</span></h2>
+    <div class="box clk" data-say="${intro}">📝 ${intro} <span class="ico">🔊</span></div>
+    <div class="lm"><h3 class="clk" data-say="Osnova">🗂️ Osnova <span class="ico">🔊</span></h3>
+      ${parts.map(([h, t]) => `<span class="f clk" data-say="${czClean(h)}. ${t}"><b>${h}</b> – ${t} <span class="ico">🔊</span></span>`).join("")}</div>
+    <div class="lm"><h3 class="clk" data-say="Na co si dát pozor">💡 Na co si dát pozor <span class="ico">🔊</span></h3>
+      ${tips.map(([h, t]) => `<span class="f clk" data-say="${czClean(h)}. ${t}"><b>${h}</b> – ${t} <span class="ico">🔊</span></span>`).join("")}</div>
+    <div class="lm"><h3 class="clk" data-say="Ukázka. ${czClean(ex.t)}">📄 Ukázka: ${ex.t} <span class="ico">🔊</span></h3>
+      ${ex.s.map((t, k) => `<span class="f clk" data-say="${t}">${k + 1}. ${t} <span class="ico">🔊</span></span>`).join("")}</div>
+    <div class="center"><button class="btn" id="go">🔢 Zkusit seřadit kroky</button></div>`;
+  czBind();
+  app.querySelector("#go").onclick = () => document.querySelector('nav [data-mode="order"]').click();
+}
+
+/* 🔢 Seřaď kroky náhodného postupu */
+function order() {
+  const P = pick(PP_TASKS);
+  let next = 0, mistakes = 0;
+  const task = `Seřaď kroky postupu: ${czClean(P.t)}. Klikni na ně popořadě.`;
+  app.innerHTML = `<h2 class="clk" data-say="${czClean(P.t)}">🔢 ${P.t} <span class="ico">🔊</span></h2>
+    <p class="center clk" data-say="${task}">Klikni na kroky popořadě – od prvního po poslední. <span class="ico">🔊</span></p>
+    <div class="progress"><div id="bar" style="width:0"></div></div>
+    <div class="track" id="track"></div>
+    <div class="pool" id="pool">${shuffle(P.s.map((t, k) => ({ t, k }))).map(({ t, k }) => `<span class="chip" data-k="${k}">${t}</span>`).join("")}</div>
+    <div class="feedback" id="fb"></div>
+    <div class="center"><button class="btn" id="again">🔄 Jiný postup</button></div>`;
+  czBind();
+  speakCz(task);
+  const fb = app.querySelector("#fb"), track = app.querySelector("#track");
+  app.querySelector("#again").onclick = order;
+  app.querySelectorAll("#pool .chip").forEach(c => c.onclick = () => {
+    const k = +c.dataset.k;
+    if (k !== next) {
+      mistakes++;
+      c.classList.add("wrong"); setTimeout(() => c.classList.remove("wrong"), 400);
+      fb.innerHTML = `<span class="badc">Tenhle krok přijde později. 🙂</span>`;
+      speakCz("Tenhle krok přijde později.");
+      return;
+    }
+    c.remove(); next++; addScore(1);
+    const row = document.createElement("div");
+    row.className = "row"; row.innerHTML = `${next}. ${P.s[k]} <span class="ico">🔊</span>`;
+    row.onclick = () => speakCz(P.s[k]);
+    track.appendChild(row);
+    app.querySelector("#bar").style.width = next / P.s.length * 100 + "%";
+    fb.innerHTML = `<span class="good">Správně! 👍</span>`;
+    speakCz(P.s[k]);
+    if (next === P.s.length) cvicAfterSpeech(() => finish(Math.max(0, P.s.length - mistakes), P.s.length, order), 1500);
+  });
+}
+
+/* 🔨 Přesné sloveso: [věta s mezerou, správně, špatně, špatně] */
+const PP_VERBS = [
+  ["Cibuli ___ na malé kostičky.", "nakrájíme", "uděláme", "dáme"],
+  ["Těsto ___ válečkem na tenkou placku.", "vyválíme", "uděláme", "dáme"],
+  ["Brambory ___ škrabkou.", "oloupeme", "uděláme", "vezmeme"],
+  ["Mouku a cukr v misce ___ vařečkou.", "promícháme", "dáme", "uděláme"],
+  ["Chleba ___ máslem.", "namažeme", "dáme", "uděláme"],
+  ["Kytičku v květináči ___ vodou.", "zalijeme", "dáme", "uděláme"],
+  ["Hvězdu z papíru opatrně ___ nůžkami.", "vystřihneme", "uděláme", "vezmeme"],
+  ["Ořechy ___ v hmoždíři.", "rozdrtíme", "dáme", "uděláme"],
+  ["Mléko v hrnci ___ na sporáku.", "ohřejeme", "uděláme", "dáme"],
+  ["Dva kousky papíru k sobě ___ lepidlem.", "přilepíme", "dáme", "uděláme"],
+  ["Mrkev ___ na hrubém struhadle.", "nastrouháme", "uděláme", "dáme"],
+  ["Hotový koláč ___ moučkovým cukrem.", "posypeme", "uděláme", "dáme"],
+];
+function verbs() {
+  const items = shuffle(PP_VERBS).slice(0, 8).map(([s, a, ...bad]) => ({
+    q: s.replace("___", `<span class="gap">___</span>`), say: `Doplň přesné sloveso: ${s.replace("___", "–")}`,
+    opts: shuffle([a, ...bad]), a, after: s.replace("___", a),
+  }));
+  cvicChoice({ title: "🔨 Vyber přesné sloveso", items, again: verbs });
+}
+
+/* 🔗 Spojovací slova: kam patří */
+const PP_LINKS = [
+  ["nejprve", "a"], ["nejdříve", "a"], ["na začátku", "a"], ["ze všeho nejdřív", "a"],
+  ["potom", "b"], ["pak", "b"], ["poté", "b"], ["dále", "b"], ["mezitím", "b"], ["vzápětí", "b"],
+  ["nakonec", "c"], ["na závěr", "c"], ["na konci", "c"], ["úplně nakonec", "c"],
+];
+function links() {
+  const items = shuffle(PP_LINKS).slice(0, 10).map(([t, k]) => ({ t, k }));
+  cvicSort({ title: "🔗 Kam v návodu patří?", cols: [{ k: "a", t: "1️⃣ Začátek" }, { k: "b", t: "➡️ Další kroky" }, { k: "c", t: "🏁 Konec" }], items, again: links });
+}
+
+/* ✋ Stejný tvar: návod je v množném čísle (-me), nebo jako rozkaz; vyber tvar, který do něj patří */
+const PP_SAME = [
+  ["Nejprve nalijeme vodu do konvice. Potom vodu ___ v konvici.", "převaříme", "převař", "převařil"],
+  ["Nakrájej veku na kolečka. Každé kolečko ___ pomazánkou.", "namaž", "namažeme", "namazal"],
+  ["Nasypeme hlínu do květináče. Potom do ní ___ semínko.", "vložíme", "vlož", "vložila"],
+  ["Obkresli šablonu hvězdy. Hvězdu opatrně ___ nůžkami.", "vystřihni", "vystřihneme", "vystřihl"],
+  ["Piškoty rozdrtíme válečkem. Pak ___ kakao.", "přidáme", "přidej", "přidal"],
+  ["Smíchej mouku s cukrem. Potom ___ vejce.", "přidej", "přidáme", "přidala"],
+  ["Brambory oloupeme. Potom je ___ na kostky.", "nakrájíme", "nakrájej", "nakrájel"],
+  ["Nalij mléko do hrnce. Mléko ___ na sporáku.", "ohřej", "ohřejeme", "ohřál"],
+];
+function same() {
+  const items = shuffle(PP_SAME).slice(0, 7).map(([s, a, ...bad]) => ({
+    q: s.replace("___", `<span class="gap">___</span>`),
+    say: `Který tvar se hodí? ${s.replace("___", "–")}`,
+    opts: shuffle([a, ...bad]), a, after: s.replace("___", a),
+    why: /me$/.test(a) ? "Návod je psaný v množném čísle (my), tak pokračujeme stejně." : "Návod je psaný jako rozkaz (ty), tak pokračujeme stejně.",
+  }));
+  cvicChoice({ title: "✋ Drž stejný tvar slovesa", items, again: same });
+}
+
+skolaStart({ scoreKey: "cjPracovniPostupScore", english: false, demo: "Nejprve rozdrtíme piškoty. Potom přidáme kakao a cukr.", modes: { learn, order, verbs, links, same } });
+</script>
+</body>
+</html>

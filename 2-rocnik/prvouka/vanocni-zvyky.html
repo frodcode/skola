@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<title>Advent a Vánoce 🎄</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  .era { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 2px solid #ddd6ff; border-radius: 16px; padding: 10px 14px; margin: 8px 0; }
+  .era .em { font-size: 3rem; line-height: 1; min-width: 64px; text-align: center; }
+  .era h3 { margin: 4px 0 6px; color: #3a2d99; font-size: 1.4rem; }
+  .era .f { display: block; padding: 4px 6px; border-radius: 8px; font-size: 1.2rem; }
+  .era .f:hover { background: #f3f0ff; }
+  .era .ico, h2 .ico { font-size: .75em; opacity: .55; }
+  .track { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+  .track .row { background: #c8f7c5; color: #2d7a2a; border-radius: 12px; padding: 8px 12px; font-size: 1.3rem; font-weight: bold; cursor: pointer; }
+  #pool .chip { font-size: 1.3rem; font-weight: bold; }
+  .sortcols .chip { font-size: 1.1rem; }
+  .task { font-size: 1.5rem; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>🎄 Advent a Vánoce</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="order">📅 Seřaď dny</button>
+  <button data-mode="quiz">❓ Kvíz</button>
+  <button data-mode="sort">🧺 Advent, nebo Štědrý den?</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+const VZ_PARTS = [
+  { e: "🕯️", n: "Advent", f: [
+    "Advent jsou čtyři týdny před Vánoci.",
+    "Na adventním věnci jsou čtyři svíčky.",
+    "Každou adventní neděli zapálíme o jednu svíčku víc.",
+    "V adventním kalendáři otevíráme každý den jedno okénko.",
+    "Pečeme cukroví a zdobíme dům.",
+  ] },
+  { e: "📅", n: "Svátky v prosinci", f: [
+    "4. prosince je svatá Barbora. Dáme do vody větvičku třešně. Když do Vánoc rozkvete, přinese štěstí.",
+    "5. prosince večer chodí Mikuláš s andělem a čertem. Hodné děti dostanou nadílku.",
+    "13. prosince je svatá Lucie. V prosinci jsou dny nejkratší v roce.",
+  ] },
+  { e: "🎄", n: "Štědrý den – 24. prosince", f: [
+    "Ráno zdobíme vánoční stromeček.",
+    "Kdo vydrží celý den nejíst, uvidí zlaté prasátko.",
+    "Večer je slavnostní štědrovečerní večeře: rybí polévka a kapr s bramborovým salátem.",
+    "Šupinu z kapra si dáme pod talíř nebo do peněženky, aby se nás držely peníze.",
+    "Rozkrojíme jablko napříč. Hvězdička uvnitř znamená zdraví.",
+    "Pouštíme lodičky z ořechových skořápek se svíčkou.",
+    "Pod stromečkem najdeme dárky od Ježíška.",
+    "Zpíváme koledy a díváme se na betlém.",
+  ] },
+  { e: "⭐", n: "Po Štědrém dni", f: [
+    "25. prosince je Boží hod vánoční.",
+    "26. prosince je svátek svatého Štěpána.",
+  ] },
+];
+
+function learn() {
+  app.innerHTML = `<h2 class="clk" data-say="Advent a Vánoce">📖 Advent a Vánoce <span class="ico">🔊</span></h2>
+    <p class="center note">Klikni na větu a poslechni si ji.</p>
+    ${VZ_PARTS.map(x => `<div class="era">
+      <div class="em">${x.e}</div>
+      <div><h3 class="clk" data-say="${czClean(x.n)}">${x.n} <span class="ico">🔊</span></h3>
+      ${x.f.map(t => `<span class="f clk" data-say="${t}">${t} <span class="ico">🔊</span></span>`).join("")}</div>
+    </div>`).join("")}`;
+  czBind();
+}
+
+/* 📅 Seřaď dny od nejdřívějšího */
+const VZ_DAYS = [
+  { e: "🕯️", t: "1. adventní neděle", say: "první adventní neděle" },
+  { e: "🌸", t: "svatá Barbora – 4. 12.", say: "svatá Barbora, čtvrtého prosince" },
+  { e: "😇", t: "Mikuláš – 5. 12. večer", say: "Mikuláš, pátého prosince večer" },
+  { e: "🕯️", t: "svatá Lucie – 13. 12.", say: "svatá Lucie, třináctého prosince" },
+  { e: "🎄", t: "Štědrý den – 24. 12.", say: "Štědrý den, dvacátého čtvrtého prosince" },
+  { e: "⭐", t: "Boží hod vánoční – 25. 12.", say: "Boží hod vánoční, dvacátého pátého prosince" },
+  { e: "🎁", t: "svatý Štěpán – 26. 12.", say: "svatý Štěpán, dvacátého šestého prosince" },
+];
+function order() {
+  const set = VZ_DAYS;
+  let next = 0, mistakes = 0;
+  const task = "Klikni na dny popořadě. Začni tím, který je v prosinci nejdřív.";
+  app.innerHTML = `<h2 class="clk" data-say="Seřaď dny">📅 Seřaď dny <span class="ico">🔊</span></h2>
+    <p class="center clk" data-say="${task}">${task} <span class="ico">🔊</span></p>
+    <div class="progress"><div id="bar" style="width:0"></div></div>
+    <div class="track" id="track"></div>
+    <div class="pool" id="pool">${shuffle(set.map((x, k) => ({ x, k }))).map(({ x, k }) => `<span class="chip" data-k="${k}">${x.e} ${x.t}</span>`).join("")}</div>
+    <div class="feedback" id="fb"></div>
+    <div class="center"><button class="btn" id="again">🔄 Znovu</button></div>`;
+  czBind();
+  const fb = app.querySelector("#fb"), track = app.querySelector("#track");
+  app.querySelector("#again").onclick = order;
+  app.querySelectorAll("#pool .chip").forEach(c => c.onclick = () => {
+    const k = +c.dataset.k, x = set[k];
+    if (k !== next) {
+      mistakes++;
+      c.classList.add("wrong"); setTimeout(() => c.classList.remove("wrong"), 400);
+      fb.innerHTML = `<span class="badc">Ještě ne, ${x.t} přijde později. 🙂</span>`;
+      speakCz(`Ještě ne. ${x.say} přijde později.`);
+      return;
+    }
+    c.remove(); next++; addScore(1);
+    const row = document.createElement("div");
+    row.className = "row"; row.innerHTML = `${next}. ${x.e} ${x.t} <span class="ico">🔊</span>`;
+    row.onclick = () => speakCz(x.say);
+    track.appendChild(row);
+    app.querySelector("#bar").style.width = next / set.length * 100 + "%";
+    fb.innerHTML = `<span class="good">Správně! 👍</span>`;
+    speakCz(x.say);
+    if (next === set.length) cvicAfterSpeech(() => finish(Math.max(0, set.length - mistakes), set.length, order), 1500);
+  });
+}
+
+/* ❓ Kvíz: [obrázek, otázka, správně, špatně, špatně] */
+const VZ_QUIZ = [
+  ["🕯️", "Kolik týdnů trvá advent?", "4", "2", "7"],
+  ["🕯️", "Kolik svíček je na adventním věnci?", "4", "3", "6"],
+  ["😇", "S kým chodí Mikuláš?", "s andělem a čertem", "s Ježíškem", "se sněhulákem"],
+  ["🌸", "Co dáme do vody na svatou Barboru?", "větvičku třešně", "šišku", "jablko"],
+  ["🎄", "Kdy je Štědrý den?", "24. prosince", "6. prosince", "1. ledna"],
+  ["🐷", "Kdo uvidí zlaté prasátko?", "kdo celý den nejí", "kdo nejdřív vstane", "kdo zpívá koledy"],
+  ["🐟", "Jakou rybu jíme na Štědrý večer?", "kapra", "žraloka", "tuňáka"],
+  ["🍎", "Co znamená hvězdička v rozkrojeném jablku?", "zdraví", "nemoc", "déšť"],
+  ["🥜", "Z čeho děláme vánoční lodičky?", "z ořechových skořápek", "z papíru", "z kůry"],
+  ["💰", "Kam dáme šupinu z kapra?", "pod talíř nebo do peněženky", "do polévky", "na stromeček"],
+  ["🎁", "Od koho dostáváme dárky pod stromečkem?", "od Ježíška", "od čerta", "od Mikuláše"],
+  ["⭐", "Který svátek je 26. prosince?", "svatý Štěpán", "svatá Lucie", "svatá Barbora"],
+];
+function quiz() {
+  const items = shuffle(VZ_QUIZ).slice(0, 8).map(([e, q, a, ...bad]) => ({
+    q: `<span class="pic">${e}</span><br>${q}`, say: q, opts: shuffle([a, ...bad]), a, after: a,
+  }));
+  cvicChoice({ title: "❓ Kvíz o Vánocích", items, again: quiz, cls: "three" });
+}
+
+/* 🧺 Advent, nebo Štědrý den? */
+const VZ_SORT = [
+  ["zapalujeme svíčky na věnci", "a"], ["otevíráme adventní kalendář", "a"], ["chodí Mikuláš", "a"], ["dáme do vody větvičku třešně", "a"], ["pečeme cukroví", "a"],
+  ["jíme kapra a bramborový salát", "s"], ["rozkrojíme jablko", "s"], ["pouštíme lodičky", "s"], ["hledáme zlaté prasátko", "s"], ["rozbalujeme dárky od Ježíška", "s"],
+];
+function sort() {
+  const items = shuffle(VZ_SORT).slice(0, 8).map(([t, k]) => ({ t, k }));
+  cvicSort({ title: "🧺 Advent, nebo Štědrý den?", cols: [{ k: "a", t: "🕯️ Advent" }, { k: "s", t: "🎄 Štědrý den" }], items, again: sort });
+}
+
+skolaStart({ scoreKey: "prvVanocniZvykyScore", english: false, demo: "Na Štědrý den zdobíme stromeček.", modes: { learn, order, quiz, sort } });
+</script>
+</body>
+</html>

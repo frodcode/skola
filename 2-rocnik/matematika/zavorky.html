@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A7%BA%3C/text%3E%3C/svg%3E">
+<title>Počítání se závorkami 🧺</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  .ex { text-align: center; font-size: 1.7rem; margin: 10px 0; }
+  .br { background: #ffe9a8; border-radius: 10px; padding: 0 6px; }
+  .steps { font-size: 1.35rem; text-align: center; line-height: 1.8; }
+  .options.big2 button { font-size: 1.5rem; font-weight: bold; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>🧺 Počítání se závorkami</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="first">👀 Co počítám první?</button>
+  <button data-mode="easy">🟢 Do 20</button>
+  <button data-mode="hard">🟠 Do 100</button>
+  <button data-mode="sprint">⏱️ Minutovka</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+const zvRnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const zvCalc = (a, op, b) => op === "+" ? a + b : a - b;
+/* bez přechodu přes desítku: jednotky se dají sečíst / odečíst přímo */
+const zvEasy = (a, op, b) => op === "+" ? (a % 10) + (b % 10) <= 9 || b % 10 === 0 || a % 10 === 0 : (a % 10) >= (b % 10);
+const zvShow = (a, op1, b, op2, c, left) => left
+  ? `<span class="br">(${a} ${op1 === "+" ? "+" : "−"} ${b})</span> ${op2 === "+" ? "+" : "−"} ${c}`
+  : `${a} ${op1 === "+" ? "+" : "−"} <span class="br">(${b} ${op2 === "+" ? "+" : "−"} ${c})</span>`;
+const zvPlain = s => s.replace(/<[^>]*>/g, "");
+
+/* příklad: left = závorka vlevo "(a op1 b) op2 c", jinak "a op1 (b op2 c)" */
+function zvMake(max, units) {
+  for (let g = 0; g < 500; g++) {
+    const left = Math.random() < .5, op1 = pick(["+", "-"]), op2 = pick(["+", "-"]);
+    const pickN = () => units ? zvRnd(1, max <= 20 ? 10 : 9) : (Math.random() < .5 ? zvRnd(1, 9) * 10 : zvRnd(11, max - 10));
+    const a = units ? zvRnd(2, max) : zvRnd(10, max), b = pickN(), c = pickN();
+    let inner, outer, html;
+    if (left) {
+      if (!zvEasy(a, op1, b)) continue;
+      inner = zvCalc(a, op1, b);
+      if (inner < 0 || inner > max || !zvEasy(inner, op2, c)) continue;
+      outer = zvCalc(inner, op2, c);
+    } else {
+      if (!zvEasy(b, op2, c)) continue;
+      inner = zvCalc(b, op2, c);
+      if (inner < 0 || inner > max || !zvEasy(a, op1, inner)) continue;
+      outer = zvCalc(a, op1, inner);
+    }
+    if (outer < 0 || outer > max || inner === 0) continue;
+    html = zvShow(a, op1, b, op2, c, left);
+    const q = zvPlain(html);
+    const innerTxt = left ? `${a} ${op1 === "+" ? "+" : "−"} ${b}` : `${b} ${op2 === "+" ? "+" : "−"} ${c}`;
+    const rest = left ? `${inner} ${op2 === "+" ? "+" : "−"} ${c}` : `${a} ${op1 === "+" ? "+" : "−"} ${inner}`;
+    return { q, html, a: outer, innerTxt, inner, rest,
+      help: `<div class="steps">1. Nejdřív závorka: <span class="br">${innerTxt} = ${inner}</span><br>2. Pak zbytek: ${rest} = ?</div>` };
+  }
+}
+
+function learn() {
+  const ex = [zvMake(20, true), zvMake(100, false), zvMake(100, false)].filter(Boolean);
+  const rule = "Co je v závorce, počítám jako první. Závorka má přednost.";
+  app.innerHTML = `<h2 class="clk" data-say="Počítání se závorkami">📖 Počítání se závorkami <span class="ico">🔊</span></h2>
+    <div class="box clk" data-say="${rule}">🧺 <b>${rule}</b> <span class="ico">🔊</span></div>
+    <p class="center note">Závorka je jako košík: nejdřív spočítám, co je v košíku, a pak teprve zbytek.</p>
+    ${ex.map(x => {
+      const say = `${czMath(x.q + " = ?")} Nejdřív závorka: ${czMath(x.innerTxt + " = " + x.inner)} Pak ${czMath(x.rest + " = " + x.a)}`;
+      return `<div class="box clk" data-say="${say}"><div class="ex">${x.html} = <b>${x.a}</b> <span class="ico">🔊</span></div>
+        <div class="steps">1. <span class="br">${x.innerTxt} = ${x.inner}</span><br>2. ${x.rest} = <b>${x.a}</b></div></div>`;
+    }).join("")}
+    <div class="center"><button class="btn" id="again">🔄 Jiné příklady</button></div>`;
+  czBind();
+  app.querySelector("#again").onclick = learn;
+}
+
+/* 👀 Co počítám první? – vyber část v závorce */
+function first() {
+  const items = Array.from({ length: 12 }, () => zvMake(Math.random() < .5 ? 20 : 100, Math.random() < .5)).filter(Boolean).map(x => {
+    const nums = x.q.match(/\d+/g).map(Number);
+    const ops = x.q.match(/[+−]/g);
+    const leftPart = `${nums[0]} ${ops[0]} ${nums[1]}`, rightPart = `${nums[1]} ${ops[1]} ${nums[2]}`;
+    if (leftPart === rightPart) return null;
+    const a = x.innerTxt;
+    return { q: `<span class="ex">${x.q} = ?</span>`, say: `${czMath(x.q + " = ?")} Co spočítáš jako první?`,
+      opts: shuffle([leftPart, rightPart]), a, after: `Nejdřív ${czMath(a + " = " + x.inner)}`, why: `${a} = ${x.inner}` };
+  }).filter(Boolean).slice(0, 8);
+  cvicChoice({ title: "👀 Co počítám první?", items, again: first, cls: "big2" });
+}
+
+const zvHelp = x => x.help;
+const easy = () => cvicNumbers({ title: "🟢 Závorky do 20", gen: () => zvMake(20, true), again: easy, count: 8, help: zvHelp });
+const hard = () => cvicNumbers({ title: "🟠 Závorky do 100", gen: () => zvMake(100, Math.random() < .3), again: hard, count: 8, help: zvHelp });
+const sprint = () => cvicSprint({ title: "Minutovka se závorkami", gen: () => zvMake(Math.random() < .5 ? 20 : 100, true), id: "zavorky" });
+
+skolaStart({ scoreKey: "mZavorkyScore", english: false, demo: "Co je v závorce, počítám jako první.", modes: { learn, first, easy, hard, sprint } });
+</script>
+</body>
+</html>
