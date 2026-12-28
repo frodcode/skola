@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b4bb7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%AF%3C/text%3E%3C/svg%3E">
+<title>Pády podstatných jmen 🎯</title>
+<link rel="stylesheet" href="../../common/skola.css">
+<style>
+  .task b { color: #5b4bb7; text-decoration: underline; }
+  .task.sent { font-size: 1.6rem; }
+  .options.four { grid-template-columns: repeat(4, 1fr); }
+  .step .ask { font-size: 1.2rem; font-weight: bold; color: #3a2d99; margin: 14px 0 8px; }
+  .stepdone { text-align: center; font-size: 1.1rem; margin: 6px 0; }
+  .gap { min-width: 60px; }
+  table.t td.wait { color: #bbb; }
+  table.t tr.now td { background: #f3f0ff; }
+  .decl td, .decl th { text-align: center !important; }
+  @media (max-width: 560px) { .options.four { grid-template-columns: 1fr 1fr; } .task.sent { font-size: 1.3rem; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Všechna témata</a><br>
+  <h1>🎯 Pády podstatných jmen</h1>
+  <div class="score">⭐ Body: <span id="score">0</span></div>
+  <div class="voicewarn" id="voiceWarn"></div>
+</header>
+<nav>
+  <button data-mode="learn" class="active">📖 Učím se</button>
+  <button data-mode="cisloOtazka">🔢→❓ Pád → otázka</button>
+  <button data-mode="otazkaCislo">❓→🔢 Otázka → pád</button>
+  <button data-mode="prirazovani">🧩 Přiřazování</button>
+  <button data-mode="minutovka">⏱️ Minutovka</button>
+  <button data-mode="sklonuj">🪜 Skloňuj</button>
+  <button data-mode="veta">🔍 Pád ve větě</button>
+</nav>
+<main id="app"></main>
+
+<script src="../../common/skola.js"></script>
+<script src="../../common/cvic.js"></script>
+<script>
+const ORD = ["první", "druhý", "třetí", "čtvrtý", "pátý", "šestý", "sedmý"];
+/* q = pádová otázka, h = pomocné slovo, full = otázka s pomocným slovem */
+const PADY = [
+  { n: 1, q: "kdo? co?", h: "", full: "kdo? co?" },
+  { n: 2, q: "koho? čeho?", h: "bez", full: "bez koho? čeho?" },
+  { n: 3, q: "komu? čemu?", h: "k", full: "ke komu? čemu?" },
+  { n: 4, q: "koho? co?", h: "vidím", full: "vidím koho? co?" },
+  { n: 5, q: "oslovujeme, voláme", h: "", full: "oslovujeme, voláme" },
+  { n: 6, q: "o kom? o čem?", h: "o", full: "o kom? o čem?" },
+  { n: 7, q: "s kým? s čím?", h: "s", full: "s kým? s čím?" },
+];
+const padName = n => `${n}. pád`;
+const padSay = n => `${ORD[n - 1]} pád`;
+
+/* tvary v jednotném čísle, 1. až 7. pád */
+const NOUNS = [
+  ["pán", "🎩", "ten", "pán pána pánovi pána pane pánovi pánem"],
+  ["pes", "🐶", "ten", "pes psa psovi psa pse psovi psem"],
+  ["tatínek", "👨", "ten", "tatínek tatínka tatínkovi tatínka tatínku tatínkovi tatínkem"],
+  ["učitel", "👨‍🏫", "ten", "učitel učitele učiteli učitele učiteli učiteli učitelem"],
+  ["stůl", "🪑", "ten", "stůl stolu stolu stůl stole stole stolem"],
+  ["les", "🌲", "ten", "les lesa lesu les lese lese lesem"],
+  ["míč", "⚽", "ten", "míč míče míči míč míči míči míčem"],
+  ["žena", "👩", "ta", "žena ženy ženě ženu ženo ženě ženou"],
+  ["kniha", "📘", "ta", "kniha knihy knize knihu kniho knize knihou"],
+  ["škola", "🏫", "ta", "škola školy škole školu školo škole školou"],
+  ["babička", "👵", "ta", "babička babičky babičce babičku babičko babičce babičkou"],
+  ["píseň", "🎵", "ta", "píseň písně písni píseň písni písni písní"],
+  ["město", "🏙️", "to", "město města městu město město městě městem"],
+  ["okno", "🪟", "to", "okno okna oknu okno okno okně oknem"],
+  ["auto", "🚗", "to", "auto auta autu auto auto autě autem"],
+  ["kuře", "🐥", "to", "kuře kuřete kuřeti kuře kuře kuřeti kuřetem"],
+  ["moře", "🌊", "to", "moře moře moři moře moře moři mořem"],
+].map(([w, e, r, f]) => ({ w, e, r, f: f.split(" ") }));
+
+/* předložka s pomocným slovem: k / ke, s / se */
+function padHelp(x, n) {
+  const f = x.f[n - 1];
+  if (n === 3) return /^(k|g|ps|[szšž][^aeiouyáéíóúůýě])/i.test(f) ? "ke" : "k";
+  if (n === 7) return /^(s|z|š|ž|ps)/i.test(f) ? "se" : "s";
+  return PADY[n - 1].h;
+}
+const padPhrase = (x, n, form = x.f[n - 1]) => n === 5 ? `${form}!` : [padHelp(x, n), form].filter(Boolean).join(" ");
+
+const VETY = [
+  ["<b>Pes</b> štěká na kočku.", 1, "kdo štěká? pes"],
+  ["Na stole leží <b>kniha</b>.", 1, "co leží na stole? kniha"],
+  ["<b>Sníh</b> padá celou noc.", 1, "co padá? sníh"],
+  ["Bez <b>vody</b> nemůžeme žít.", 2, "bez čeho? bez vody"],
+  ["Dostal jsem dopis od <b>babičky</b>.", 2, "od koho? od babičky"],
+  ["Šli jsme do <b>lesa</b>.", 2, "do čeho? do lesa"],
+  ["Vedle <b>domu</b> roste strom.", 2, "vedle čeho? vedle domu"],
+  ["Jdu k <b>doktorovi</b>.", 3, "ke komu jdu? k doktorovi"],
+  ["Pomáhám <b>mamince</b>.", 3, "komu pomáhám? mamince"],
+  ["Kvůli <b>dešti</b> jsme zůstali doma.", 3, "kvůli čemu? kvůli dešti"],
+  ["Dal jsem dárek <b>kamarádovi</b>.", 3, "komu jsem dal dárek? kamarádovi"],
+  ["Vidím <b>psa</b>.", 4, "vidím koho? psa"],
+  ["Maminka peče <b>dort</b>.", 4, "maminka peče koho, co? dort"],
+  ["Dívám se na <b>film</b>.", 4, "na koho, na co se dívám? na film"],
+  ["Petr čte <b>knihu</b>.", 4, "Petr čte koho, co? knihu"],
+  ["<b>Babičko</b>, pojď sem!", 5, "babičku oslovujeme"],
+  ["<b>Pepíku</b>, kde jsi?", 5, "Pepíka voláme"],
+  ["Ahoj, <b>Jano</b>!", 5, "Janu oslovujeme"],
+  ["Povídali jsme si o <b>škole</b>.", 6, "o čem jsme si povídali? o škole"],
+  ["Kniha leží na <b>stole</b>.", 6, "na čem leží? na stole"],
+  ["Bydlím ve <b>městě</b>.", 6, "v čem bydlím? ve městě"],
+  ["Přemýšlím o <b>kamarádovi</b>.", 6, "o kom přemýšlím? o kamarádovi"],
+  ["Píšu <b>tužkou</b>.", 7, "čím píšu? tužkou"],
+  ["Jedu s <b>tátou</b> na výlet.", 7, "s kým jedu? s tátou"],
+  ["Kočka spí pod <b>stolem</b>.", 7, "pod čím spí? pod stolem"],
+  ["Nad <b>lesem</b> letí ptáci.", 7, "nad čím letí? nad lesem"],
+].map(([v, n, why]) => ({ v, n, why }));
+
+/* Vícefázová otázka: o.head, o.task (HTML), o.say, o.rate?, o.cls?,
+   o.steps: [{ ask (HTML), say?, opts, a, cls?, after?, why?, sum? }], o.extra (HTML pod úkolem), o.onStep?(k, ok) */
+function padSteps(o, done) {
+  app.innerHTML = `${o.head}<div class="task clk ${o.cls || ""}" id="q">${o.task} <span class="ico">🔊</span></div>
+    <div id="st"></div><div class="feedback" id="fb"></div><div class="center" id="nx"></div>${o.extra || ""}`;
+  const st = app.querySelector("#st"), fb = app.querySelector("#fb"), nx = app.querySelector("#nx");
+  const sayTask = () => speakCz(o.say, o.rate);
+  app.querySelector("#q").onclick = sayTask;
+  let allOk = true, prev = null;
+  const run = k => {
+    if (prev) { const p = prev; p.div.innerHTML = `<p class="stepdone ${p.ok ? "good" : "badc"}">${"①②③"[p.k]} ${p.s.sum || p.s.a} ${p.ok ? "✔️" : "❌"}</p>`; }
+    if (k >= o.steps.length) return done(allOk);
+    const s = o.steps[k], askSay = s.say || czClean(s.ask);
+    fb.innerHTML = ""; nx.innerHTML = "";
+    const div = document.createElement("div"); div.className = "step";
+    div.innerHTML = `<p class="center clk ask">${"①②③"[k]} ${s.ask} <span class="ico">🔊</span></p>
+      <div class="options ${s.cls || ""}">${s.opts.map(t => `<button data-t="${t}">${t}</button>`).join("")}</div>`;
+    st.appendChild(div);
+    div.querySelector(".ask").onclick = () => speakCz(askSay);
+    if (k === 0) { sayTask(); speakCzNext(askSay); } else speakCz(askSay);
+    div.querySelectorAll(".options button").forEach(b => b.onclick = () => {
+      div.querySelectorAll(".options button").forEach(y => { y.disabled = true; if (y.dataset.t === s.a) y.classList.add("ok"); });
+      const ok = b.dataset.t === s.a, why = s.why ? `<span class="note">${s.why}</span>` : "";
+      prev = { div, k, s, ok };
+      if (o.onStep) o.onStep(k, ok);
+      if (s.after) speakCz(s.after);
+      if (ok) {
+        addScore(1);
+        fb.innerHTML = `<span class="good">Správně! ⭐${why}</span>`;
+        cvicAfterSpeech(() => run(k + 1), s.why ? 2000 : 1300);
+      } else {
+        allOk = false; b.classList.add("bad");
+        fb.innerHTML = `<span class="badc">Správně je: ${s.a}${why}</span>`;
+        nx.innerHTML = `<button class="btn">Další ➡️</button>`; nx.firstChild.onclick = () => run(k + 1);
+      }
+    });
+  };
+  run(0);
+}
+
+function learn() {
+  const ex = NOUNS.find(x => x.w === "kniha"), decl = ["pán", "žena", "město"].map(w => NOUNS.find(x => x.w === w));
+  app.innerHTML = `<h2 class="clk" data-say="Pády podstatných jmen">📖 Pády podstatných jmen <span class="ico">🔊</span></h2>
+    <div class="box clk" data-say="Podstatná jména se skloňují. Mění tvar podle pádu. Pádů je sedm a na každý se ptáme jinou otázkou.">🧱 Podstatná jména se <b>skloňují</b> – mění tvar podle pádu. Pádů je <b>sedm</b> a na každý se ptáme jinou <b>pádovou otázkou</b>. <span class="ico">🔊</span></div>
+    <table class="t"><tr><th>Pád</th><th>Ptáme se</th><th>Příklad</th></tr>
+      ${PADY.map(p => `<tr><td>${czSay(`<b>${padName(p.n)}</b>`, padSay(p.n))}</td><td>${czSay(p.full)}</td><td>${czSay(padPhrase(ex, p.n))}</td></tr>`).join("")}</table>
+    <div class="center"><button class="btn" id="all">🔊 Přečti všechny otázky</button></div>
+    <div class="box clk" data-say="Pozor na první a čtvrtý pád. První pád: kdo, co? To je ten, kdo něco dělá. Maminka peče. Čtvrtý pád: koho, co? To je to, co dělá. Peče dort.">⚠️ <b>1. pád</b> (kdo? co?) × <b>4. pád</b> (koho? co?): <i>Maminka</i> peče. → kdo peče? = 1. pád. Peče <i>dort</i>. → peče koho? co? = 4. pád. <span class="ico">🔊</span></div>
+    <div class="box clk" data-say="Pozor na druhý a čtvrtý pád. Pomůže bez a vidím. Bez dortu, druhý pád. Vidím dort, čtvrtý pád.">⚠️ <b>2. pád</b> (koho? čeho?) × <b>4. pád</b> (koho? co?): pomůže <b>bez</b> a <b>vidím</b>. Bez <i>dortu</i> = 2. pád, vidím <i>dort</i> = 4. pád. <span class="ico">🔊</span></div>
+    <h3 class="clk" data-say="Skloňujeme">🪜 Skloňujeme <span class="ico">🔊</span></h3>
+    <table class="t decl"><tr><th>Pád</th>${decl.map(x => `<th>${x.e} ${x.r} ${x.w}</th>`).join("")}</tr>
+      ${PADY.map(p => `<tr><td>${czSay(`<b>${p.n}.</b>`, padSay(p.n))}</td>${decl.map(x => `<td>${czSay(padPhrase(x, p.n))}</td>`).join("")}</tr>`).join("")}</table>`;
+  czBind();
+  app.querySelector("#all").onclick = () => speakSeqCz(PADY.map(p => `${padSay(p.n)}: ${p.full}`), 500);
+}
+
+function cisloOtazka() {
+  const items = shuffle(PADY).map(p => ({
+    q: padName(p.n), say: padSay(p.n), opts: shuffle(PADY.map(y => y.q)), a: p.q,
+    after: `${padSay(p.n)}: ${p.full}`, why: `${padName(p.n)}: ${p.full}`,
+  }));
+  cvicChoice({ title: "🔢→❓ Na co se ptáme?", ask: "Vyber pádovou otázku.", items, again: cisloOtazka });
+}
+
+function otazkaCislo() {
+  const items = shuffle(PADY).map(p => ({
+    q: p.q, opts: PADY.map(y => padName(y.n)), a: padName(p.n),
+    after: `${p.full} To je ${padSay(p.n)}.`, why: `${p.full} → ${padName(p.n)}`,
+  }));
+  cvicChoice({ title: "❓→🔢 Který je to pád?", ask: "Který pád má tuhle otázku?", items, cls: "four", again: otazkaCislo });
+}
+
+function prirazovani() {
+  const bestKey = SKOLA.scoreKey + "Best_match", best = +(localStorage.getItem(bestKey) || 0), t0 = Date.now();
+  let sel = null, done = 0, mistakes = 0;
+  app.innerHTML = `<h2 class="clk" data-say="Přiřaď ke každému pádu jeho otázku.">🧩 Přiřaď ke každému pádu jeho otázku <span class="ico">🔊</span></h2>
+    <p class="center">⏱️ <span class="timer" id="tm">0 s</span>${best ? ` &nbsp; 🏅 Rekord: <b>${best} s</b>` : ""}</p>
+    <div class="cols"><div id="cl"></div><div id="cr"></div></div>
+    <div class="feedback" id="fb"></div>
+    <div class="center"><button class="btn light" id="again">🔄 Znovu</button></div>`;
+  czBind();
+  const fb = app.querySelector("#fb"), tm = app.querySelector("#tm");
+  const timer = setInterval(() => { if (!document.body.contains(tm)) return clearInterval(timer); tm.textContent = Math.round((Date.now() - t0) / 1000) + " s"; }, 500);
+  const mk = (p, side) => {
+    const t = document.createElement("div");
+    t.className = "tile clk"; t.innerHTML = side === "l" ? `<b>${padName(p.n)}</b>` : p.q;
+    t.dataset.n = p.n; t.dataset.side = side;
+    t.onclick = () => choose(t);
+    return t;
+  };
+  shuffle(PADY).forEach(p => app.querySelector("#cl").appendChild(mk(p, "l")));
+  shuffle(PADY).forEach(p => app.querySelector("#cr").appendChild(mk(p, "r")));
+  function choose(t) {
+    if (t.classList.contains("done")) return;
+    speakCz(t.dataset.side === "l" ? padSay(+t.dataset.n) : PADY[t.dataset.n - 1].q);
+    if (!sel || sel.dataset.side === t.dataset.side) {
+      if (sel) sel.classList.remove("sel");
+      sel = t; t.classList.add("sel"); return;
+    }
+    if (sel.dataset.n === t.dataset.n) {
+      [sel, t].forEach(x => { x.classList.remove("sel"); x.classList.add("done"); });
+      sel = null; done++; addScore(1);
+      fb.innerHTML = `<span class="good">Správně! 👍</span>`;
+      if (done === PADY.length) {
+        clearInterval(timer);
+        const secs = Math.round((Date.now() - t0) / 1000), rec = !mistakes && (!best || secs < best);
+        if (rec) localStorage.setItem(bestKey, secs);
+        const msg = `Hotovo za ${secs} sekund. Chyb: ${mistakes}. ${rec ? "Nový rekord!" : ""}`;
+        speakCzNext(msg);
+        cvicAfterSpeech(() => {
+          finish(PADY.length - Math.min(mistakes, PADY.length), PADY.length, prirazovani);
+          app.querySelector(".center").insertAdjacentHTML("afterbegin", `<p class="clk" id="res">⏱️ ${secs} s, chyb: ${mistakes}. ${rec ? "🏅 Nový rekord!" : best ? `Rekord: ${best} s` : ""} <span class="ico">🔊</span></p>`);
+          app.querySelector("#res").onclick = () => speakCz(msg);
+        }, 1200);
+      }
+    } else {
+      mistakes++;
+      [sel, t].forEach(x => { x.classList.add("wrong"); setTimeout(() => x.classList.remove("wrong", "sel"), 400); });
+      sel = null;
+      fb.innerHTML = `<span class="badc">Zkus to znovu 🙂</span>`;
+    }
+  }
+  app.querySelector("#again").onclick = prirazovani;
+}
+
+function minutovka() {
+  const secs = 60, bestKey = SKOLA.scoreKey + "Best_sprint", best = +(localStorage.getItem(bestKey) || 0);
+  const intro = "Máš 60 sekund. Ke každému pádu najdi otázku, nebo k otázce pád. Co nejrychleji!";
+  app.innerHTML = `<h2 class="clk" data-say="Minutovka">⏱️ Minutovka <span class="ico">🔊</span></h2>
+    <p class="center clk" data-say="${intro}">${intro} <span class="ico">🔊</span></p>
+    ${best ? `<p class="center">🏅 Tvůj rekord: <b>${best}</b></p>` : ""}
+    <div class="center"><button class="btn" id="go">▶️ Start</button></div>`;
+  czBind();
+  app.querySelector("#go").onclick = run;
+  function run() {
+    let left = secs, correct = 0, total = 0, last = null;
+    app.innerHTML = `<h2>⏱️ Minutovka</h2>
+      <div class="progress"><div id="bar" style="width:100%"></div></div>
+      <div class="center"><span class="timer" id="tm">${left} s</span> &nbsp; ✅ <b id="ok">0</b></div>
+      <div class="task clk" id="q"></div><div id="opts"></div><div class="feedback" id="fb"></div>`;
+    const q = app.querySelector("#q"), opts = app.querySelector("#opts"), fb = app.querySelector("#fb");
+    const newQ = () => {
+      let p, toQ;
+      do { p = pick(PADY); toQ = Math.random() < 0.5; } while (last === p.n + "" + toQ);
+      last = p.n + "" + toQ;
+      const a = toQ ? p.q : padName(p.n);
+      q.innerHTML = `${toQ ? padName(p.n) : p.q} <span class="ico">🔊</span>`;
+      q.onclick = () => speakCz(toQ ? padSay(p.n) : p.q);
+      const list = toQ ? shuffle(PADY.map(y => y.q)) : PADY.map(y => padName(y.n));
+      opts.innerHTML = `<div class="options ${toQ ? "" : "four"}">${list.map(t => `<button data-t="${t}">${t}</button>`).join("")}</div>`;
+      opts.querySelectorAll("button").forEach(b => b.onclick = () => {
+        if (!left) return;
+        total++;
+        if (b.dataset.t === a) { correct++; addScore(1); app.querySelector("#ok").textContent = correct; fb.innerHTML = `<span class="good">✔️</span>`; newQ(); return; }
+        opts.querySelectorAll("button").forEach(y => { y.disabled = true; if (y.dataset.t === a) y.classList.add("ok"); });
+        b.classList.add("bad");
+        fb.innerHTML = `<span class="badc">${padName(p.n)}: ${p.q}</span>`;
+        setTimeout(() => { if (left) newQ(); }, 1200);
+      });
+    };
+    newQ();
+    const timer = setInterval(() => {
+      if (!document.body.contains(q)) return clearInterval(timer);
+      left--;
+      app.querySelector("#tm").textContent = left + " s";
+      app.querySelector("#bar").style.width = left / secs * 100 + "%";
+      if (left > 0) return;
+      clearInterval(timer);
+      const rec = correct > best;
+      if (rec) localStorage.setItem(bestKey, correct);
+      finish(correct, Math.max(total, 1), minutovka);
+      const msg = `Za ${secs} sekund máš ${correct} správně. ${rec ? "Nový rekord!" : ""}`;
+      app.querySelector(".center").insertAdjacentHTML("afterbegin", `<p class="clk" id="res">⏱️ Za ${secs} sekund: <b>${correct}</b> správně z ${total}. ${rec ? "🏅 Nový rekord!" : best ? `Rekord: ${best}` : ""} <span class="ico">🔊</span></p>`);
+      app.querySelector("#res").onclick = () => speakCz(msg);
+      speakCz(msg);
+    }, 1000);
+  }
+}
+
+let lastNoun = null;
+function sklonuj() {
+  let x;
+  do x = pick(NOUNS); while (x === lastNoun);
+  lastNoun = x;
+  const filled = {};
+  const table = n => `<table class="t" id="tab"><tr><th>Pád</th><th>Otázka</th><th>${x.e} ${x.r} ${x.w}</th></tr>
+    ${PADY.map(p => `<tr class="${p.n === n ? "now" : ""}"><td>${czSay(`<b>${padName(p.n)}</b>`, padSay(p.n))}</td>
+      <td class="${filled["q" + p.n] ? "" : "wait"}">${filled["q" + p.n] ? czSay(p.full) : "?"}</td>
+      <td class="${filled["f" + p.n] ? "" : "wait"}">${filled["f" + p.n] ? czSay(padPhrase(x, p.n)) : "?"}</td></tr>`).join("")}</table>`;
+  cvicRound([1, 2, 3, 4, 5, 6, 7], sklonuj, (n, i, cnt, done) => {
+    const p = PADY[n - 1], form = x.f[n - 1];
+    const others = shuffle([...new Set(x.f)].filter(f => f !== form)).slice(0, 3);
+    const gap = padPhrase(x, n, `<span class="gap">?</span>`);
+    padSteps({
+      head: cvicHead(`🪜 Skloňuj: ${x.e} ${x.w}`, i, cnt),
+      task: `${x.e} ${x.r} ${x.w} → ${padName(n)}`, say: `${x.r} ${x.w}, ${padSay(n)}`,
+      extra: table(n),
+      steps: [
+        { ask: `Jaká je pádová otázka pro ${padName(n)}?`, say: `Jaká je pádová otázka pro ${padSay(n)}?`,
+          opts: shuffle(PADY.map(y => y.q)), a: p.q, after: p.full, sum: p.full },
+        { ask: `Vyber správný tvar: ${gap}`, say: "Vyber správný tvar.",
+          opts: shuffle([form, ...others]), a: form, after: padPhrase(x, n), sum: padPhrase(x, n), why: `${p.full} → ${padPhrase(x, n)}` },
+      ],
+      onStep(k) {
+        filled[(k ? "f" : "q") + n] = true;
+        const tab = app.querySelector("#tab");
+        tab.outerHTML = table(n);
+        czBind(app.querySelector("#tab"));
+      },
+    }, done);
+    czBind(app.querySelector("#tab"));
+  });
+}
+
+function veta() {
+  cvicRound(shuffle(VETY).slice(0, 10), veta, (x, i, n, done) => {
+    padSteps({
+      head: cvicHead("🔍 Pád ve větě", i, n), cls: "sent",
+      task: x.v, say: czClean(x.v), rate: 0.8,
+      steps: [
+        { ask: "Jak se zeptáš na zvýrazněné slovo?", opts: shuffle(PADY.map(p => p.q)), a: PADY[x.n - 1].q, after: x.why, why: x.why },
+        { ask: "Který je to pád?", opts: PADY.map(p => padName(p.n)), a: padName(x.n), cls: "four", after: padSay(x.n), why: `${x.why} → ${padName(x.n)}` },
+      ],
+    }, done);
+  });
+}
+
+skolaStart({ scoreKey: "cjPadyScore", english: false, demo: "Vidím koho, co? Vidím knihu.", modes: { learn, cisloOtazka, otazkaCislo, prirazovani, minutovka, sklonuj, veta } });
+</script>
+</body>
+</html>

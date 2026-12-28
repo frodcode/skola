@@ -109,6 +109,7 @@ function learn() {
     <div class="box clk" data-say="Číslo je jednotné, když jde o jednu věc, například strom. Množné, když jich je víc, například stromy.">🔢 <b>Číslo</b>: jednotné (strom) × množné (stromy). <span class="ico">🔊</span></div>
     <table class="t"><tr><th>Pád</th><th>ptáme se</th></tr>
       ${PADY.map(p => `<tr><td>${czSay(`<b>${p.n}. pád</b>`, `${p.n}. pád`)}</td><td>${czSay(p.q, p.q.replace(/[()]/g, ""))}</td></tr>`).join("")}</table>
+    <div class="box">🎯 Víc procvičování pádů: <a href="pady.html">Pády podstatných jmen</a> (pádové otázky, skloňování)</div>
     <div class="box clk" data-say="U sloves určujeme osobu, číslo a čas. Například píšu: první osoba, číslo jednotné, čas přítomný.">🏃 U <b>sloves</b> určujeme <b>osobu, číslo a čas</b>. Píšu = 1. osoba, číslo jednotné, čas přítomný. <span class="ico">🔊</span></div>
     <table class="t"><tr><th>osoba</th><th>jednotné</th><th>množné</th></tr>
       ${[1, 2, 3].map(o => `<tr><td>${czSay(`${o}. osoba`)}</td><td>${czSay(OSOBA_ZAJ[o + "j"])}</td><td>${czSay(OSOBA_ZAJ[o + "m"])}</td></tr>`).join("")}</table>
